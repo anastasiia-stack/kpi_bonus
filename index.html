@@ -3,1330 +3,821 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Бонуси — PM та Ліди · Художники та Аніматори</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-
+<title>PicShot Bonus Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{
-  --bg:#eef1f6;--surface:#fff;--surface-2:#f7f9fc;
-  --border:#dde3ed;--border-2:#c8d1e0;
-  --text:#0d1626;--text-2:#5e718a;
-  --accent:#1d5fd4;--accent-f:#e8f0fd;
-  --ok:#0a8f5c;--ok-f:#e4f6ef;
-  --warn:#c96b00;--warn-f:#fef3e2;
-  --bad:#c8253a;--bad-f:#fde8eb;
-  --r:10px;--mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
-  --sh:0 1px 2px rgba(0,0,0,.06),0 1px 4px rgba(0,0,0,.04);
-}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0d1626;--surface:#182234;--surface-2:#0d1626;
-  --border:#2a3a52;--border-2:#3d5070;
-  --text:#edf2fb;--text-2:#8aa0be;
-  --accent:#5b9cf6;--accent-f:#112040;
-  --ok:#34c68a;--ok-f:#052e1e;
-  --warn:#f7a535;--warn-f:#2a1800;
-  --bad:#f46679;--bad-f:#2e0a10;
-  --sh:0 1px 3px rgba(0,0,0,.3);
-}}
-:root[data-theme="dark"]{
-  --bg:#0d1626;--surface:#182234;--surface-2:#0d1626;
-  --border:#2a3a52;--border-2:#3d5070;
-  --text:#edf2fb;--text-2:#8aa0be;
-  --accent:#5b9cf6;--accent-f:#112040;
-  --ok:#34c68a;--ok-f:#052e1e;
-  --warn:#f7a535;--warn-f:#2a1800;
-  --bad:#f46679;--bad-f:#2e0a10;
-  --sh:0 1px 3px rgba(0,0,0,.3);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;min-height:100vh}
-.app{max-width:780px;margin:0 auto;padding:24px 16px 64px}
-
-/* header */
-.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-.ph-title{font-size:19px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
-.ph-sub{font-size:12px;color:var(--text-2);margin-top:2px}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--accent-f);color:var(--accent)}
-
-/* top-level tabs */
-.top-tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:3px;margin-bottom:18px;box-shadow:var(--sh)}
-.tt{flex:1;padding:8px 14px;border-radius:8px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);transition:all .15s;font-family:'Inter',system-ui,sans-serif;text-align:center;outline:none}
-.tt:hover{color:var(--text)}
-.tt.active{background:var(--accent);color:#fff}
-.tt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tab-pane{display:none}.tab-pane.active{display:block}
-
-/* cards */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);margin-bottom:10px}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.ch-left{display:flex;align-items:center;gap:8px}
-.clabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-2)}
-
-/* pct */
-.pct{font-family:var(--mono);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.025em;line-height:1;min-width:72px;text-align:right}
-.pct-ok{color:var(--ok)}.pct-warn{color:var(--warn)}.pct-bad{color:var(--bad)}.pct-n{color:var(--text-2)}
-
-/* progress */
-.pb-wrap{height:4px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:10px}
-.pb{height:100%;border-radius:99px;transition:width .3s,background .3s;min-width:0}
-
-/* project type tabs */
-.type-tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.type-tab{flex:1;min-width:110px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface-2);cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);transition:all .15s;text-align:center;outline:none;font-family:'Inter',system-ui,sans-serif}
-.type-tab:hover{border-color:var(--accent);color:var(--accent)}
-.type-tab.active{border-color:var(--accent);background:var(--accent-f);color:var(--accent)}
-
-/* grid */
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.f{display:flex;flex-direction:column;gap:5px}
-.fl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)}
-
-/* inputs */
-input[type="text"],input[type="number"],input[type="password"],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:13px;outline:none;transition:border-color .12s,box-shadow .12s;appearance:none;-moz-appearance:textfield}
-input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none}
-input.m,select.m{font-family:var(--mono);font-variant-numeric:tabular-nums}
-input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(29,95,212,.13)}
-input[readonly]{color:var(--text-2);cursor:default}
-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%238aa0be' d='M3.5 5.5l4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:14px;padding-right:26px;cursor:pointer}
-textarea{resize:vertical;min-height:90px;font-size:12px;line-height:1.4}
-
-/* result rows */
-.rr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0}
-.rr+.rr{border-top:1px solid var(--border)}
-.rl{font-size:13px;color:var(--text-2);flex:1}
-.rv{font-family:var(--mono);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-
-/* banners */
-.banner{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:7px;font-size:13px;font-weight:600;margin-bottom:6px}
-.banner:last-child{margin-bottom:0}
-.b-ok{background:var(--ok-f);color:var(--ok)}.b-warn{background:var(--warn-f);color:var(--warn)}.b-bad{background:var(--bad-f);color:var(--bad)}
-.banners{margin-top:12px}
-
-/* bonus person */
-.bp{padding:14px 0}
-.bp+.bp{border-top:1px solid var(--border)}
-.bph{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
-.bpn{font-size:13px;font-weight:700}
-.bpr{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
-.bpr-label{font-size:11px;color:var(--text-2);white-space:nowrap}
-.elig-badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:4px;display:inline-block}
-
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:7px;font-family:'Inter',system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s;border:1px solid transparent;outline:none;white-space:nowrap}
-.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.bp-{background:var(--accent);color:#fff;border-color:var(--accent)}.bp-:hover{opacity:.85}
-.bo-{background:transparent;border-color:var(--border-2);color:var(--text)}.bo-:hover{background:var(--surface-2)}
-.bg-{background:transparent;border-color:transparent;color:var(--text-2)}.bg-:hover{background:var(--surface-2);color:var(--text)}
-.btn-sm{padding:5px 10px;font-size:12px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-
-/* final card */
-.fc{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:10px;box-shadow:var(--sh)}
-.fc-split{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
-.fc-big{font-family:var(--mono);font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1;margin:4px 0;transition:color .2s}
-.fc-sub{font-size:12px;color:var(--text-2);margin-top:3px}
-.bt-right{text-align:right}
-.bt-amt{font-family:var(--mono);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1;margin:3px 0}
-.bt-hrs{font-size:12px;color:var(--text-2)}
-
-/* saved */
-.sv-sec{margin-top:24px}
-.sv-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.sv-empty{text-align:center;padding:20px;color:var(--text-2);font-size:13px;background:var(--surface);border:1px dashed var(--border);border-radius:var(--r)}
-.ri{display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .12s;margin-bottom:8px}
-.ri:hover{border-color:var(--accent)}
-.ri-body{flex:1;min-width:0}
-.ri-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ri-meta{font-size:11px;color:var(--text-2);margin-top:1px}
-.ri-pct{font-family:var(--mono);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
-.ri-del{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;color:var(--text-2);font-size:12px;flex-shrink:0;transition:all .12s}
-.ri-del:hover{border-color:var(--bad);background:var(--bad-f);color:var(--bad)}
-
-/* note */
-.note{font-size:12px;color:var(--text-2);padding:8px 12px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border);margin-top:10px}
-
-/* toast */
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--surface);padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;z-index:999;white-space:nowrap}
-.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-
-/* collapsible */
-.coll-hd{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
-.coll-hd:hover .clabel{color:var(--accent)}
-.coll-body{margin-top:12px}
-.coll-body.hidden{display:none}
-.coll-arrow{font-size:12px;color:var(--text-2);transition:transform .15s}
-.coll-arrow.open{transform:rotate(180deg)}
-
-/* ── Tab 2 — task table ── */
-.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.tasks{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
-table.tasks th{background:var(--surface-2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}
-table.tasks td{padding:4px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
-table.tasks tr:last-child td{border-bottom:none}
-table.tasks tr.row-bonus{background:rgba(10,143,92,.05)}
-table.tasks tr.row-penalty{background:rgba(200,37,58,.06)}
-table.tasks tr.row-small{background:rgba(201,107,0,.04)}
-table.tasks td input,table.tasks td select{padding:4px 6px;font-size:12px;border-radius:5px;min-width:0}
-table.tasks td input[type="number"]{width:70px}
-table.tasks td input.wide{width:130px}
-table.tasks td select.sel-type{width:82px}
-table.tasks td select.sel-lvl{width:82px}
-.kpi-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:700;font-size:12px}
-.kpi-ok{color:var(--ok)}.kpi-warn{color:var(--warn)}.kpi-bad{color:var(--bad)}.kpi-n{color:var(--text-2)}
-.status-chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;white-space:nowrap}
-.s-bonus{background:var(--ok-f);color:var(--ok)}
-.s-penalty{background:var(--bad-f);color:var(--bad)}
-.s-small{background:var(--warn-f);color:var(--warn)}
-.s-none{background:var(--surface-2);color:var(--text-2)}
-
-/* summary2 */
-.sum2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.sum2-cell{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
-.sum2-lbl{font-size:11px;color:var(--text-2);text-transform:uppercase;font-weight:700;letter-spacing:.05em;margin-bottom:4px}
-.sum2-val{font-family:var(--mono);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.sum2-sub{font-size:11px;color:var(--text-2);margin-top:2px}
-.sum2-val.ok{color:var(--ok)}.sum2-val.bad{color:var(--bad)}
-
-/* profile table */
-.ptbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-.ptbl th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);padding:5px 8px;border-bottom:1px solid var(--border);text-align:left}
-.ptbl td{padding:4px 6px;border-bottom:1px solid var(--border)}
-.ptbl tr:last-child td{border-bottom:none}
-.ptbl td input,.ptbl td select{font-size:12px;padding:4px 6px;border-radius:5px}
-.ptbl td input{width:130px}
-.ptbl td select{width:90px}
-
-@media(max-width:560px){
-  .g2,.g3{grid-template-columns:1fr}
-  .fc-split{grid-template-columns:1fr}.bt-right{text-align:left}.fc-big{font-size:30px}
-  .type-tab{min-width:0;font-size:12px;padding:7px 8px}
-  .sum2{grid-template-columns:1fr 1fr}
-  .tt{font-size:12px;padding:7px 8px}
-}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0f1117;color:#e0e0e0;min-height:100vh}
+h1{text-align:center;padding:18px 0 6px;font-size:1.3rem;color:#ccc;letter-spacing:.05em}
+.tabs{display:flex;justify-content:center;gap:8px;padding:0 0 16px}
+.tab-btn{padding:8px 22px;border-radius:20px;border:1px solid #333;background:#1a1d26;color:#aaa;cursor:pointer;font-size:.9rem;transition:.2s}
+.tab-btn.active{background:#4a6fa5;color:#fff;border-color:#4a6fa5}
+.tab{display:none}.tab.active{display:block}
+.section{background:#1a1d26;border-radius:10px;padding:16px;margin:0 12px 14px}
+.section h3{font-size:.85rem;color:#7a8aaa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+label{font-size:.82rem;color:#888;min-width:80px}
+input[type=text],input[type=number],input[type=password],select{
+  background:#0f1117;border:1px solid #333;border-radius:6px;padding:6px 10px;
+  color:#e0e0e0;font-size:.88rem;outline:none;transition:.2s}
+input[type=text]:focus,input[type=number]:focus,input[type=password]:focus,select:focus{border-color:#4a6fa5}
+input.m{width:80px}
+input.wide{width:200px}
+button{padding:7px 16px;border-radius:6px;border:none;cursor:pointer;font-size:.85rem;font-weight:600;transition:.2s}
+.btn-primary{background:#4a6fa5;color:#fff}.btn-primary:hover{background:#3a5f95}
+.btn-success{background:#2d6a4f;color:#fff}.btn-success:hover{background:#1e5a3f}
+.btn-warn{background:#7a4a1a;color:#fff}.btn-warn:hover{background:#8a5a2a}
+.btn-danger{background:#5a1a1a;color:#fff}.btn-danger:hover{background:#6a2a2a}
+.btn-sm{padding:4px 10px;font-size:.78rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{background:#151820;color:#7a8aaa;padding:7px 8px;text-align:left;font-weight:600;font-size:.78rem;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1f2330;vertical-align:middle}
+tr:hover td{background:#1f2535}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:600}
+.badge-bonus{background:#1a3a2a;color:#4caf83}
+.badge-penalty{background:#3a1a1a;color:#ef5350}
+.badge-no{background:#2a2a2a;color:#777}
+.badge-manual{background:#1a2a3a;color:#64b0f4}
+.summary-box{background:#151820;border-radius:8px;padding:12px 16px;margin-top:10px}
+.summary-box .s-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1f2330;font-size:.85rem}
+.summary-box .s-row:last-child{border-bottom:none}
+.summary-box .s-val{font-weight:700;color:#4caf83;font-size:1rem}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2d6a4f;color:#fff;padding:10px 24px;border-radius:20px;font-size:.88rem;z-index:9999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:center;justify-content:center}
+.modal{background:#1a1d26;border-radius:12px;padding:24px;max-width:380px;width:90%;text-align:center}
+.modal h3{margin-bottom:12px;color:#e0e0e0}
+.modal p{color:#aaa;font-size:.88rem;margin-bottom:16px}
+.modal .btn-row{display:flex;gap:10px;justify-content:center}
+.jira-status{font-size:.8rem;padding:4px 8px;border-radius:4px;margin-left:8px}
+.jira-status.ok{background:#1a3a1a;color:#4caf83}
+.jira-status.err{background:#3a1a1a;color:#ef5350}
+.sep{color:#444;margin:0 4px}
+.key-link{color:#64b0f4;text-decoration:none;font-size:.8rem}
+.key-link:hover{text-decoration:underline}
+.add-key-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #1f2330}
+.add-key-row input{flex:1;min-width:200px}
+.info-text{font-size:.78rem;color:#666;margin-top:4px}
+#loadProgress{font-size:.82rem;color:#64b0f4;margin-left:8px;display:none}
 </style>
-
-<div class="app">
-
-<div class="ph">
-  <div>
-    <div class="ph-title">💰 Бонусна система</div>
-    <div class="ph-sub">PM та Ліди · Художники та Аніматори</div>
-  </div>
-  <span class="pill">🔒 дані локально</span>
+</head>
+<body>
+<h1>🎯 PicShot Bonus Calculator</h1>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('t1')">PM + Арт-лід</button>
+  <button class="tab-btn" onclick="showTab('t2')">Художники та аніматори</button>
 </div>
 
-<div class="top-tabs">
-  <button class="tt active" onclick="showTab('pm')">💰 PM та Арт-Лід</button>
-  <button class="tt" onclick="showTab('art')">🎨 Художники та Аніматори</button>
+<!-- TAB 1: PM + Art Lead -->
+<div id="t1" class="tab active">
+<div class="section">
+  <h3>Параметри розрахунку</h3>
+  <div class="row">
+    <label>Ставка PM (€/год)</label>
+    <input type="number" id="pmRate" class="m" value="25" oninput="calcT1()">
+    <label>Ставка Арт-ліда (€/год)</label>
+    <input type="number" id="alRate" class="m" value="20" oninput="calcT1()">
+  </div>
+  <div class="row">
+    <label>Курс EUR/UAH</label>
+    <input type="number" id="eurRateT1" class="m" value="45" oninput="calcT1()">
+  </div>
+  <div class="row">
+    <label>Поріг PM (%)</label>
+    <input type="number" id="pmThrInput" class="m" value="45" min="0" max="100" oninput="calcT1()">
+    <label>Поріг Арт-ліда (%)</label>
+    <input type="number" id="alThrInput" class="m" value="30" min="0" max="100" oninput="calcT1()">
+    <span class="info-text">від загального бонусу команди</span>
+  </div>
+</div>
+<div class="section">
+  <h3>Загальний бонус художників та аніматорів</h3>
+  <div class="row">
+    <label>Бонус (грн)</label>
+    <input type="number" id="artBonusUAH" class="m" value="0" min="0" oninput="calcT1()">
+    <span class="info-text">Вставте загальну суму бонусу з вкладки 2</span>
+  </div>
+  <div class="summary-box" id="t1Result">
+    <div class="s-row"><span>Бонус PM</span><span class="s-val" id="t1PmUAH">0 грн</span></div>
+    <div class="s-row"><span>Бонус Арт-лід</span><span class="s-val" id="t1AlUAH">0 грн</span></div>
+  </div>
+</div>
 </div>
 
-<!-- ══════════════ TAB 1: PM + ART LEAD ══════════════ -->
-<div id="tab-pm" class="tab-pane active">
+<!-- TAB 2: Artists & Animators -->
+<div id="t2" class="tab">
 
-<!-- Project info -->
-<div class="card">
-  <div class="g2">
-    <div class="f"><div class="fl">Назва проекту</div><input type="text" id="projName" placeholder="Напр.: ElaGames — Slot v2"></div>
-    <div class="f"><div class="fl">Дата закриття</div><input type="text" id="projDate" placeholder="ДД.ММ.РРРР"></div>
+<!-- Jira settings -->
+<div class="section">
+  <h3>Налаштування Jira <span id="jiraStatusBadge" class="jira-status" style="display:none"></span></h3>
+  <div class="row">
+    <label>Домен</label>
+    <input type="text" id="jiraDomain" class="wide" placeholder="picshotstudio.atlassian.net">
   </div>
-  <div class="type-tabs">
-    <button class="type-tab active" data-type="art" onclick="setProjType('art')">🎨 Тільки арт</button>
-    <button class="type-tab" data-type="art+anim" onclick="setProjType('art+anim')">🎨🎬 Арт + анімація</button>
-    <button class="type-tab" data-type="anim" onclick="setProjType('anim')">🎬 Тільки анімація</button>
+  <div class="row">
+    <label>Email</label>
+    <input type="text" id="jiraEmail" class="wide" placeholder="email@company.com">
   </div>
-</div>
-
-<!-- Art cushion -->
-<div class="card" id="artCard">
-  <div class="ch">
-    <div class="ch-left"><span style="font-size:18px">🎨</span><span class="clabel">Подушка Арту</span></div>
-    <div class="pct pct-n" id="artPct">—%</div>
+  <div class="row">
+    <label>API Token</label>
+    <input type="password" id="jiraToken" class="wide" placeholder="••••••••">
   </div>
-  <div class="g2">
-    <div class="f"><div class="fl">Стартова подушка (год)</div><input type="number" class="m" id="artStart" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()"></div>
-    <div class="f"><div class="fl">Фінальна подушка (год)</div><input type="number" class="m" id="artFinal" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()"></div>
-  </div>
-  <div class="pb-wrap"><div class="pb" id="artBar" style="width:0%;background:var(--border-2)"></div></div>
-</div>
-
-<!-- Anim cushion -->
-<div class="card" id="animCard" style="display:none">
-  <div class="ch">
-    <div class="ch-left"><span style="font-size:18px">🎬</span><span class="clabel">Подушка Анімації</span></div>
-    <div class="pct pct-n" id="animPct">—%</div>
-  </div>
-  <div class="g2">
-    <div class="f"><div class="fl">Стартова подушка (год)</div><input type="number" class="m" id="animStart" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()"></div>
-    <div class="f"><div class="fl">Фінальна подушка (год)</div><input type="number" class="m" id="animFinal" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()"></div>
-  </div>
-  <div class="pb-wrap"><div class="pb" id="animBar" style="width:0%;background:var(--border-2)"></div></div>
-</div>
-
-<!-- Combined summary -->
-<div class="card">
-  <div class="ch">
-    <div class="ch-left"><span style="font-size:18px">📊</span><span class="clabel" id="summaryLabel">Зведена подушка</span></div>
-    <div class="pct pct-n" id="combPct">—%</div>
-  </div>
-  <div class="rr"><span class="rl" id="lblTotS">Загальна стартова</span><span class="rv" id="totS">—</span></div>
-  <div class="rr"><span class="rl" id="lblTotF">Загальна фінальна</span><span class="rv" id="totF">—</span></div>
-  <div class="rr"><span class="rl">Залишок годин</span><span class="rv" id="totR">—</span></div>
-  <div class="pb-wrap" style="margin-top:10px"><div class="pb" id="combBar" style="width:0%;background:var(--border-2)"></div></div>
-  <div class="banners" id="banners" style="display:none;margin-top:12px"></div>
-</div>
-
-<!-- Bonuses -->
-<div class="card">
-  <div class="ch" style="margin-bottom:0">
-    <div class="ch-left"><span style="font-size:18px">💸</span><span class="clabel">Бонуси PM та Ліда</span></div>
-  </div>
-
-  <!-- PM -->
-  <div class="bp">
-    <div class="bph">
-      <span class="bpn">Project Manager <span id="pmElig" class="elig-badge" style="display:none"></span></span>
-      <div class="bpr">
-        <span class="bpr-label">Рівень:</span>
-        <select id="pmLvl" style="width:auto" onchange="calc()">
-          <option value="200">Junior · 200 грн/год</option>
-          <option value="260">Middle · 260 грн/год</option>
-        </select>
-      </div>
-    </div>
-    <div class="g2">
-      <div class="f"><div class="fl">Бонус (год)</div><input type="number" class="m" id="pmH" placeholder="0" min="0" step="0.5" oninput="calc()"></div>
-      <div class="f"><div class="fl">Сума (грн) · авто</div><input type="number" class="m" id="pmU" placeholder="—" readonly></div>
-    </div>
-  </div>
-
-  <!-- Art Lead -->
-  <div class="bp" id="alSec">
-    <div class="bph">
-      <span class="bpn">Арт-лід <span id="alElig" class="elig-badge" style="display:none"></span></span>
-      <div class="bpr">
-        <span class="bpr-label">Рівень:</span>
-        <select id="alLvl" style="width:auto" onchange="applyLeadRate('alLvl','alRate','alU');calc()">
-          <option value="">— вручну —</option>
-          <option value="400">Middle · 400 грн/год</option>
-          <option value="500">Senior · 500 грн/год</option>
-        </select>
-        <input type="number" class="m" id="alRate" placeholder="грн/год" min="0" style="width:90px"
-          oninput="$('alLvl').value='';delete $('alU').dataset.m;calc()">
-      </div>
-    </div>
-    <div class="g2">
-      <div class="f"><div class="fl">Бонус (год)</div>
-        <input type="number" class="m" id="alH" placeholder="0" min="0" step="0.5" oninput="delete $('alU').dataset.m;calc()">
-      </div>
-      <div class="f"><div class="fl">Сума (грн)</div>
-        <input type="number" class="m" id="alU" placeholder="0" min="0" oninput="this.dataset.m='1';calc()">
-      </div>
-    </div>
-  </div>
-
-  <!-- Artist/Anim bonuses from Tab 2 -->
-  <div class="bp" id="artBonusSec">
-    <div class="bph">
-      <span class="bpn" style="color:var(--text-2);font-size:12px">🎨 Бонуси художників та аніматорів (з вкладки 2)</span>
-      <button class="btn bg- btn-sm" onclick="pullArtistBonus()" title="Оновити з вкладки 2">↺ Оновити</button>
-    </div>
-    <div class="g2">
-      <div class="f"><div class="fl">Годин (від'ємається від подушки)</div>
-        <input type="number" class="m" id="artistBonusH" placeholder="0" min="0" step="0.5" oninput="calc()">
-      </div>
-      <div class="f"><div class="fl">Сума грн (довідково)</div>
-        <input type="number" class="m" id="artistBonusU" placeholder="0" readonly>
-      </div>
-    </div>
-  </div>
-
-  <div class="note" id="animOnlyNote" style="display:none">
-    ℹ️ У проектах «Тільки анімація» бонус нараховується лише PM. Арт-ліду бонус не передбачено.
+  <div class="row">
+    <button class="btn-primary" onclick="saveJiraSettings()">Зберегти</button>
+    <span id="jiraSaveMsg" style="font-size:.8rem;color:#4caf83;display:none">✓ Збережено</span>
   </div>
 </div>
 
-<!-- Final result -->
-<div class="fc">
-  <div class="clabel" style="margin-bottom:14px">Фінальна подушка після всіх бонусів</div>
-  <div class="fc-split">
-    <div>
-      <div class="fc-big" id="finHrs">— год</div>
-      <div class="fc-sub" id="finPct">—% від початкової</div>
-    </div>
-    <div class="bt-right">
-      <div class="clabel">Всього бонусів</div>
-      <div class="bt-amt" id="totBU">—</div>
-      <div class="bt-hrs" id="totBH">— год</div>
-    </div>
+<!-- Project + Load -->
+<div class="section">
+  <h3>Проект та задачі</h3>
+  <div class="row">
+    <label>Ключ проекту</label>
+    <input type="text" id="projKey2" class="wide" placeholder="BF, OS, GRF...">
+    <button class="btn-primary" onclick="loadFromJira()">📥 Завантажити з Jira</button>
+    <span id="loadProgress">Завантажую...</span>
   </div>
-  <div class="acts">
-    <button class="btn bp-" onclick="saveRec()">💾 Зберегти</button>
-    <button class="btn bo-" onclick="copyRep()">📋 Копіювати звіт</button>
-    <button class="btn bg-" onclick="resetAll()">↺ Очистити</button>
+  <!-- Add by specific key -->
+  <div class="add-key-row">
+    <label style="min-width:120px">Додати за ключем</label>
+    <input type="text" id="addByKey" placeholder="GRF-45, GRF-46, GRF-130..." class="wide">
+    <button class="btn-primary btn-sm" onclick="loadByKeys()">➕ Додати</button>
   </div>
-</div>
-
-<!-- Saved records -->
-<div class="sv-sec">
-  <div class="sv-hd"><span class="clabel">Збережені розрахунки</span><span id="svCnt" style="font-size:12px;color:var(--text-2)"></span></div>
-  <div id="svList"></div>
-</div>
-
-</div><!-- /tab-pm -->
-
-<!-- ══════════════ TAB 2: ARTISTS & ANIMATORS ══════════════ -->
-<div id="tab-art" class="tab-pane">
-
-<!-- Jira settings card -->
-<div class="card">
-  <div class="coll-hd" onclick="toggleColl('jiraSet','jiraArrow')">
-    <div class="ch-left" style="flex:1"><span style="font-size:18px">⚙️</span><span class="clabel">Підключення до Jira</span><span style="font-size:11px;color:var(--text-2);margin-left:8px">дані зберігаються у браузері</span></div>
-    <span class="coll-arrow" id="jiraArrow">▼</span>
-  </div>
-  <div class="coll-body hidden" id="jiraSet">
-    <div class="g3" style="margin-top:12px">
-      <div class="f"><div class="fl">Jira domain</div><input type="text" id="jiraDomain" placeholder="company.atlassian.net" oninput="saveJiraSettings()"></div>
-      <div class="f"><div class="fl">Email</div><input type="text" id="jiraEmail" placeholder="you@company.com" oninput="saveJiraSettings()"></div>
-      <div class="f"><div class="fl">API Token</div><input type="password" id="jiraToken" placeholder="••••••••" oninput="saveJiraSettings()"></div>
-    </div>
-    <div class="note" style="margin-top:10px;font-size:12px">Token: Jira → Profile → Security → API tokens → Create</div>
+  <div class="info-text" style="margin-left:128px">Введіть один або декілька ключів через кому. Задачі додадуться до існуючих.</div>
+  <div class="row" style="margin-top:12px">
+    <label>Курс EUR/UAH</label>
+    <input type="number" id="eurRate2" class="m" value="45" oninput="calc()" onchange="calc()">
   </div>
 </div>
 
-<div class="card">
-  <div class="ch">
-    <div class="ch-left"><span style="font-size:18px">📥</span><span class="clabel">Завантаження задач</span></div>
-  </div>
-  <div class="g2" style="margin-bottom:10px">
-    <div class="f"><div class="fl">Ключ проекту (Jira)</div><input type="text" id="projKey2" placeholder="MM, ELA, SLOT…" style="text-transform:uppercase"></div>
-    <div class="f"><div class="fl" style="opacity:0">.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn bp-" onclick="loadFromJira()">🔗 Завантажити з Jira</button>
-        <button class="btn bo-" onclick="addEmptyTask()">+ Додати рядок</button>
-      </div>
+<!-- Tasks table -->
+<div class="section">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h3 style="margin-bottom:0">Задачі проекту</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn-warn btn-sm" onclick="startNewReport()">🗑 Новий звіт</button>
+      <button class="btn-primary btn-sm" onclick="saveLink()">🔗 Зберегти посилання</button>
+      <button class="btn-success btn-sm" onclick="downloadExcel2()">📊 Скачати Excel</button>
     </div>
+  </div>
+  <div style="overflow-x:auto">
+  <table id="taskTable2">
+    <thead><tr>
+      <th>Ключ</th><th>Назва</th><th>Виконавець</th><th>Роль</th><th>Грейд</th>
+      <th>Оцінка год</th><th>Факт год</th><th>KPI%</th><th>Статус</th>
+      <th>Бонус год</th><th>Бонус грн</th><th>Вручну грн</th><th></th>
+    </tr></thead>
+    <tbody id="taskBody2"></tbody>
+  </table>
+  </div>
+  <div style="margin-top:8px;display:flex;gap:8px">
+    <button class="btn-primary btn-sm" onclick="addTask2()">+ Додати рядок</button>
   </div>
 </div>
 
-<!-- Assignee profiles -->
-<div class="card">
-  <div class="coll-hd" onclick="toggleColl('profBody','profArrow')">
-    <div class="ch-left" style="flex:1"><span style="font-size:18px">👥</span><span class="clabel">Профілі виконавців</span><span style="font-size:11px;color:var(--text-2);margin-left:8px">тип та рівень → збережуться у браузері</span></div>
-    <span class="coll-arrow open" id="profArrow">▼</span>
+<!-- People / Profiles -->
+<div class="section">
+  <h3>Команда (для підсумку)</h3>
+  <div id="profilesArea"></div>
+  <button class="btn-primary btn-sm" style="margin-top:8px" onclick="addProfile()">+ Додати людину</button>
+</div>
+
+<!-- Parameters -->
+<div class="section">
+  <h3>Параметри бонусного пулу</h3>
+  <div class="row">
+    <label>Стартова подушка Худ. (год)</label>
+    <input type="number" class="m" id="artStart" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()">
+    <label>Стартова подушка Анім. (год)</label>
+    <input type="number" class="m" id="animStart" placeholder="0" min="0" step="0.5" oninput="calc()" onchange="calc()">
   </div>
-  <div class="coll-body" id="profBody">
-    <div id="profTbl"></div>
-    <button class="btn bg- btn-sm" style="margin-top:8px" onclick="addProfile()">+ Додати виконавця</button>
+  <div class="row">
+    <label>Тип команди</label>
+    <select id="teamType" onchange="calc()">
+      <option value="art">Лише художники</option>
+      <option value="art+anim">Худ + Аніматори</option>
+      <option value="anim">Лише аніматори</option>
+    </select>
   </div>
 </div>
 
-<!-- Task table -->
-<div class="card">
-  <div class="ch">
-    <div class="ch-left"><span style="font-size:18px">📋</span><span class="clabel">Задачі проекту</span></div>
-    <span id="taskCount" style="font-size:12px;color:var(--text-2)"></span>
-  </div>
-  <div class="tbl-wrap">
-    <table class="tasks">
-      <thead>
-        <tr>
-          <th>#</th><th style="min-width:160px">Назва</th><th>Виконавець</th>
-          <th>Тип</th><th>Рівень</th>
-          <th>Оцінка</th><th>Факт</th><th>KPI%</th>
-          <th>Бонус год</th><th>Бонус грн</th><th>Статус</th><th></th>
-        </tr>
-      </thead>
-      <tbody id="taskBody"></tbody>
-    </table>
-  </div>
-  <div id="taskEmpty" class="sv-empty" style="display:none">Задачі ще не додані. Вставте дані з Excel або натисніть «Додати рядок».</div>
-</div>
-
-<!-- Summary Tab 2 -->
-<div class="fc">
-  <div class="clabel" style="margin-bottom:14px">Підсумок бонусів художників та аніматорів</div>
-  <div class="sum2">
-    <div class="sum2-cell">
-      <div class="sum2-lbl">Бонус (UAH)</div>
-      <div class="sum2-val ok" id="s2bonus">—</div>
-      <div class="sum2-sub" id="s2bonusH">— год</div>
-    </div>
-    <div class="sum2-cell">
-      <div class="sum2-lbl">Штрафи (UAH)</div>
-      <div class="sum2-val bad" id="s2penalty">—</div>
-      <div class="sum2-sub" id="s2penaltyN">— задач</div>
-    </div>
-    <div class="sum2-cell">
-      <div class="sum2-lbl">Нетто (UAH)</div>
-      <div class="sum2-val" id="s2net">—</div>
-      <div class="sum2-sub">= бонус − штрафи</div>
-    </div>
-  </div>
-  <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
-    <div class="clabel" style="margin-bottom:10px">Переведення в години подушки</div>
-    <div class="g2">
-      <div class="f"><div class="fl">Курс Євро на день виплати (грн/€)</div>
-        <input type="number" class="m" id="eurRate" placeholder="48.27" min="1" step="0.01" oninput="calcSummary2()">
-      </div>
-      <div class="f"><div class="fl">Годин з подушки (нетто грн ÷ курс € ÷ 8)</div>
-        <input type="number" class="m" id="s2hours" placeholder="—" readonly>
-      </div>
-    </div>
-    <div class="acts">
-      <button class="btn bp-" onclick="transferToTab1()">→ Перенести в Tab 1</button>
-      <button class="btn bp-" onclick="downloadExcel2()">📥 Скачати Excel</button>
-      <button class="btn bo-" onclick="saveShareLink()">🔗 Зберегти посилання</button>
-      <button class="btn bg-" onclick="startNewReport()">🗑 Новий звіт</button>
-    </div>
+<!-- Summary -->
+<div class="section">
+  <h3>Підсумок бонусу</h3>
+  <div class="summary-box" id="summaryBox2">
+    <div class="s-row" id="rowArtH"><span>Бонусних годин (Худ.)</span><span class="s-val" id="sumArtH">0 год</span></div>
+    <div class="s-row" id="rowAnimH"><span>Бонусних годин (Анім.)</span><span class="s-val" id="sumAnimH">0 год</span></div>
+    <div class="s-row" id="rowThr"><span>Поріг (% від подушки)</span><span class="s-val" id="sumThr">-</span></div>
+    <div class="s-row" id="rowMinPool"><span>Мін. бонус пул (год)</span><span class="s-val" id="sumMinPool">-</span></div>
+    <div class="s-row" id="rowPoolStatus"><span>Статус пулу</span><span class="s-val" id="sumPoolStatus">-</span></div>
+    <div class="s-row" id="rowBonusDetail" style="display:none"><span>Бонуси (грн)</span><span class="s-val" id="sumBonusOnly" style="color:#4caf83">0 грн</span></div>
+    <div class="s-row" id="rowPenaltyDetail" style="display:none"><span>Штрафи (грн)</span><span class="s-val" id="sumPenaltyOnly" style="color:#ef5350">0 грн</span></div>
+    <div class="s-row" style="border-top:1px solid #333;margin-top:4px;padding-top:8px"><span>💰 Нетто бонус (грн)</span><span class="s-val" id="sumTotalUAH" style="font-size:1.3rem">0 грн</span></div>
   </div>
 </div>
 
-</div><!-- /tab-art -->
-</div><!-- /app -->
+</div><!-- end tab2 -->
 
-<div class="toast" id="toast"></div>
+<div id="toastEl" class="toast"></div>
 
 <script>
-/* ── SHARED UTILS ─────────────────────────────────────── */
-const $ = id => document.getElementById(id);
-const n = id => parseFloat($(id).value)||0;
-const s = id => ($(id).value||'').trim();
-function setV(id,v){ $(id).value=v; }
-function setT(id,v){ $(id).textContent=v; }
-function fN(x,d=1){ if(!isFinite(x))return'—'; const r=parseFloat(x.toFixed(d)); return r%1===0?r.toFixed(0):r.toFixed(d); }
-function fU(x){ if(!x||!isFinite(x)||x===0)return'—'; return Math.round(x).toLocaleString('uk-UA')+' грн'; }
-function esc(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+// ===================== CONSTANTS =====================
+const JIRA_PROXY = 'https://pmcheck.otkidach-anastasia23.workers.dev';
 
-let _tt;
-function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('on'),2400); }
+const RATES = {
+  'Худ':  {Jr:200, Mid:260, Sr:390},
+  'Анім': {Jr:250, Mid:320, Sr:430}
+};
 
-function toggleColl(bodyId,arrowId){
-  const b=$(bodyId),a=$(arrowId);
-  b.classList.toggle('hidden');
-  a.classList.toggle('open');
+// ===================== STATE =====================
+let tasks2 = [];
+let nextId = 1;
+let profiles = [];
+let jiraCreds = {};
+
+// ===================== UTILS =====================
+function n(id){ return parseFloat(document.getElementById(id)?.value)||0; }
+function setV(id,v){ const el=document.getElementById(id); if(el) el.value=v; }
+function toast(msg,isErr=false){
+  const el=document.getElementById('toastEl');
+  el.textContent=msg;
+  el.style.background=isErr?'#5a1a1a':'#2d6a4f';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
 }
 
-/* ── TAB SWITCHING ────────────────────────────────────── */
+// ===================== TABS =====================
 function showTab(id){
-  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tt').forEach(b=>b.classList.remove('active'));
-  $('tab-'+id).classList.add('active');
-  event.currentTarget.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>{ if(b.getAttribute('onclick')===`showTab('${id}')`) b.classList.add('active'); });
 }
 
-/* ══════════════════════════════════════════════════════ */
-/* ── TAB 1: PM + ART LEAD ─────────────────────────────── */
-/* ══════════════════════════════════════════════════════ */
-
-/* THRESHOLDS
-   art-only  : artStart ≤ 350 → artThr=20%, >350 → 25%; pmThr=artThr
-   art+anim  : totStart ≤ 500 → pmThr=45%, artThr=30%
-               totStart >  500 → pmThr=50%, artThr=35%
-   anim-only : animStart ≤ 140 → 15%; >140 → 22%  (PM only)
-*/
-function getThresholds(type, artStart, animStart){
-  const totStart = artStart+animStart;
-  if(type==='anim'){
-    const t = animStart<=140 ? 15 : 22;
-    return { artThr:null, pmThr:t };
-  }
-  if(type==='art+anim'){
-    const pmThr  = totStart<=500 ? 45 : 50;
-    const artThr = totStart<=500 ? 30 : 35;
-    return { artThr, pmThr };
-  }
-  const artThr = artStart<=350 ? 20 : 25;
-  return { artThr, pmThr:artThr };
-}
-
-function pctCls(p,thr){ if(p>=thr*2)return'pct-ok'; if(p>=thr)return'pct-warn'; return'pct-bad'; }
-function barClr(p,thr){ if(p>=thr*2)return'var(--ok)'; if(p>=thr)return'var(--warn)'; return'var(--bad)'; }
-function setBar(id,pct,thr){
-  const el=$(id); if(!el)return;
-  if(pct===null){el.style.width='0%';el.style.background='var(--border-2)';return;}
-  el.style.width=Math.min(100,Math.max(0,pct))+'%';
-  el.style.background=barClr(pct,thr);
-}
-
-let projType='art';
-function setProjType(t){
-  projType=t;
-  document.querySelectorAll('.type-tab').forEach(b=>b.classList.toggle('active',b.dataset.type===t));
-  $('artCard').style.display  =(t==='art'||t==='art+anim')?'block':'none';
-  $('animCard').style.display =(t==='anim'||t==='art+anim')?'block':'none';
-  $('alSec').style.display    =(t==='art'||t==='art+anim')?'block':'none';
-  $('animOnlyNote').style.display=(t==='anim')?'block':'none';
-  $('summaryLabel').textContent=(t==='anim')?'Подушка Анімації':'Зведена подушка';
-  $('lblTotS').textContent=(t==='anim')?'Стартова подушка':'Загальна стартова';
-  $('lblTotF').textContent=(t==='anim')?'Фінальна подушка':'Загальна фінальна';
-  calc();
-}
-
-function calc(){
-  const t=projType;
-  const artS=n('artStart'), artF=n('artFinal');
-  const anS=n('animStart'), anF=n('animFinal');
-  const {artThr,pmThr}=getThresholds(t,artS,anS);
-
-  if(t==='art'||t==='art+anim'){
-    const aPct=artS>0?(artF/artS)*100:null;
-    const el=$('artPct');
-    el.textContent=aPct!==null?fN(aPct)+'%':'—%';
-    el.className='pct '+(aPct!==null?pctCls(aPct,artThr):'pct-n');
-    setBar('artBar',aPct,artThr);
-  }
-  if(t==='anim'||t==='art+anim'){
-    const anPct=anS>0?(anF/anS)*100:null;
-    const el=$('animPct');
-    el.textContent=anPct!==null?fN(anPct)+'%':'—%';
-    el.className='pct '+(anPct!==null?pctCls(anPct,pmThr):'pct-n');
-    setBar('animBar',anPct,pmThr);
-  }
-
-  let totS,totF;
-  if(t==='art'){totS=artS;totF=artF;}
-  else if(t==='anim'){totS=anS;totF=anF;}
-  else{totS=artS+anS;totF=artF+anF;}
-
-  const cPct=totS>0?(totF/totS)*100:null;
-  const combEl=$('combPct');
-  combEl.textContent=cPct!==null?fN(cPct)+'%':'—%';
-  combEl.className='pct '+(cPct!==null?pctCls(cPct,pmThr):'pct-n');
-  setBar('combBar',cPct,pmThr);
-  setT('totS',totS>0?fN(totS)+' год':'—');
-  setT('totF',totS>0?fN(totF)+' год':'—');
-  setT('totR',totS>0?fN(totF)+' год':'—');
-
-  const artPctVal=artS>0?(artF/artS)*100:null;
-  const pmOk=cPct!==null&&cPct>=pmThr;
-  const alOk=artThr!==null&&artPctVal!==null&&artPctVal>=artThr;
-
-  // Banners
-  const bansEl=$('banners');
-  if(totS>0){
-    bansEl.style.display='block';
-    let html='';
-    if(cPct!==null){
-      const desc=t==='art+anim'?`Зведена подушка ${fN(cPct)}% — потрібно ≥${pmThr}%`:`Подушка ${fN(cPct)}% — потрібно ≥${pmThr}%`;
-      html+=`<div class="banner ${pmOk?'b-ok':'b-bad'}">${pmOk?'✅':'❌'} <strong>PM:</strong> ${desc} · бонус ${pmOk?'дозволено':'не дозволено'}</div>`;
-    }
-    if(t!=='anim'&&artPctVal!==null){
-      html+=`<div class="banner ${alOk?'b-ok':'b-bad'}">${alOk?'✅':'❌'} <strong>Арт-лід:</strong> арт-подушка ${fN(artPctVal)}% — потрібно ≥${artThr}% · бонус ${alOk?'дозволено':'не дозволено'}</div>`;
-    }
-    bansEl.innerHTML=html;
-  } else { bansEl.style.display='none'; }
-
-  function setElig(id,ok,show){
-    const el=$(id); if(!el)return;
-    if(!show){el.style.display='none';return;}
-    el.style.display='inline-block';
-    el.textContent=ok?'✅ дозволено':'❌ не дозволено';
-    el.style.background=ok?'var(--ok-f)':'var(--bad-f)';
-    el.style.color=ok?'var(--ok)':'var(--bad)';
-  }
-  setElig('pmElig',pmOk,cPct!==null);
-  setElig('alElig',alOk,t!=='anim'&&artPctVal!==null);
-
-  const pmRate=n('pmLvl'),pmH=n('pmH');
-  const pmU=pmH*pmRate;
-  setV('pmU',pmH>0?Math.round(pmU):'');
-
-  const alRate=n('alRate'),alH=n('alH');
-  if(!$('alU').dataset.m&&alRate>0&&alH>0) setV('alU',Math.round(alH*alRate));
-  const alU=t!=='anim'?n('alU'):0;
-
-  // Artist/Anim deduction
-  const artBonusH=n('artistBonusH');
-  const artBonusU=n('artistBonusU');
-
-  const totBH=pmH+(t!=='anim'?alH:0)+artBonusH;
-  const totBU=pmU+alU+artBonusU;
-
-  const finH=totF-totBH;
-  const finPct=totS>0?(finH/totS)*100:null;
-
-  const finEl=$('finHrs');
-  finEl.textContent=totS>0?fN(finH)+' год':'— год';
-  finEl.style.color=finH<0?'var(--bad)':finH===0?'var(--warn)':'var(--text)';
-  $('finPct').textContent=finPct!==null?fN(finPct)+'% від початкової':'—% від початкової';
-  $('finPct').style.color=(finPct!==null&&finPct<0)?'var(--bad)':'var(--text-2)';
-  setT('totBU',totBU>0?fU(totBU):'—');
-  setT('totBH',totBH>0?fN(totBH)+' год':'—');
-}
-
-function applyLeadRate(selId,rateId,uahId){
-  const v=$(selId).value;
-  if(v){setV(rateId,v);delete $(uahId).dataset.m;}
-}
-
-function pullArtistBonus(){
-  // Pull computed values from Tab 2 summary
-  const h=parseFloat($('s2hours').value)||0;
-  const u=parseFloat($('s2net').textContent.replace(/\D/g,''))||0;
-  setV('artistBonusH',h>0?h:'');
-  setV('artistBonusU',u>0?u:'');
-  calc();
-  toast('→ Перенесено з Вкладки 2');
-}
-
-/* ── SNAPSHOT & STORAGE ────────────────────────────────── */
-function snap(){
-  return {
-    id:Date.now(), ts:new Date().toLocaleString('uk-UA'),
-    nm:s('projName')||'Без назви', dt:s('projDate'), type:projType,
-    aS:n('artStart'),aF:n('artFinal'),anS:n('animStart'),anF:n('animFinal'),
-    pmR:n('pmLvl'),pmH:n('pmH'),
-    alLv:$('alLvl').value,alR:n('alRate'),alH:n('alH'),alU:n('alU'),
-    abH:n('artistBonusH'),abU:n('artistBonusU'),
-  };
-}
-
-function calcSnap(r){
-  const t=r.type||'art';
-  let totS,totF;
-  if(t==='art'){totS=r.aS;totF=r.aF;}
-  else if(t==='anim'){totS=r.anS;totF=r.anF;}
-  else{totS=r.aS+r.anS;totF=r.aF+r.anF;}
-  const cPct=totS>0?(totF/totS)*100:0;
-  const artPct=r.aS>0?(r.aF/r.aS)*100:0;
-  const {artThr,pmThr}=getThresholds(t,r.aS,r.anS);
-  const pmOk=cPct>=pmThr;
-  const alOk=artThr!==null&&artPct>=artThr;
-  const abH=r.abH||0;
-  const totBH=r.pmH+(t!=='anim'?r.alH:0)+abH;
-  const totBU=r.pmH*r.pmR+(t!=='anim'?r.alU:0)+(r.abU||0);
-  const finH=totF-totBH;
-  const finPct=totS>0?(finH/totS)*100:0;
-  return{totS,totF,cPct,artPct,pmOk,alOk,artThr,pmThr,totBH,totBU,finH,finPct};
-}
-
-let recs=[];
-try{recs=JSON.parse(localStorage.getItem('oh_bv4')||'[]');}catch(e){}
-function saveRec(){ recs.unshift(snap()); if(recs.length>100)recs.length=100; try{localStorage.setItem('oh_bv4',JSON.stringify(recs));}catch(e){} renderSaved(); toast('✅ Збережено'); }
-
-function loadRec(id){
-  const r=recs.find(x=>x.id===id); if(!r)return;
-  setV('projName',r.nm); setV('projDate',r.dt||'');
-  setV('artStart',r.aS||''); setV('artFinal',r.aF||'');
-  setV('animStart',r.anS||''); setV('animFinal',r.anF||'');
-  $('pmLvl').value=r.pmR||200; setV('pmH',r.pmH||'');
-  $('alLvl').value=r.alLv||''; setV('alRate',r.alR||''); setV('alH',r.alH||''); setV('alU',r.alU||'');
-  delete $('alU').dataset.m;
-  setV('artistBonusH',r.abH||''); setV('artistBonusU',r.abU||'');
-  setProjType(r.type||'art');
-  window.scrollTo({top:0,behavior:'smooth'}); toast('📂 Завантажено');
-}
-
-function delRec(id,e){
-  e.stopPropagation();
-  recs=recs.filter(x=>x.id!==id);
-  try{localStorage.setItem('oh_bv4',JSON.stringify(recs));}catch(e){}
-  renderSaved(); toast('🗑 Видалено');
-}
-
-const typeLabel={art:'🎨 Арт','art+anim':'🎨🎬 Арт+Анім',anim:'🎬 Анімація'};
-
-function renderSaved(){
-  const el=$('svList');
-  $('svCnt').textContent=recs.length?recs.length+' шт.':'';
-  if(!recs.length){el.innerHTML='<div class="sv-empty">Збережених розрахунків ще немає</div>';return;}
-  el.innerHTML=recs.map(r=>{
-    const c=calcSnap(r); const t=r.type||'art';
-    const alStr=t!=='anim'?` · Лід${c.alOk?'✅':'❌'}`:'';
-    const finStr=c.finH>=0?fN(c.finH)+' год ('+fN(c.finPct)+'%)':'⚠️ від\'ємна';
-    const cls=c.pmOk?'pct-ok':'pct-bad';
-    return `<div class="ri" onclick="loadRec(${r.id})">
-      <div class="ri-body">
-        <div class="ri-name">${esc(r.nm)} <span style="font-weight:400;color:var(--text-2);font-size:11px">${typeLabel[t]||t}</span></div>
-        <div class="ri-meta">${esc(r.dt||r.ts)} · PM${c.pmOk?'✅':'❌'}${alStr} (≥${c.pmThr}%) · фінал ${finStr}</div>
-      </div>
-      <div class="ri-pct ${cls}">${fN(c.finPct)}%</div>
-      <button class="ri-del" onclick="delRec(${r.id},event)" title="Видалити">✕</button>
-    </div>`;
-  }).join('');
-}
-
-function copyRep(){
-  const sn=snap(); const c=calcSnap(sn); const t=sn.type||'art';
-  const pmLvl=sn.pmR===260?'Middle':'Junior';
-  const artPct=sn.aS>0?(sn.aF/sn.aS)*100:0;
-  const anPct=sn.anS>0?(sn.anF/sn.anS)*100:0;
-  let txt=`📊 РОЗРАХУНОК ПОДУШКИ ТА БОНУСІВ\n${'═'.repeat(44)}\nПроект : ${sn.nm}\nТип    : ${typeLabel[t]||t}\nДата   : ${sn.dt||'—'}\n`;
-  if(t==='art'||t==='art+anim') txt+=`\n🎨 АРТ\n  Стартова : ${fN(sn.aS)} год\n  Фінальна : ${fN(sn.aF)} год\n  Залишок  : ${fN(artPct)}%`;
-  if(t==='anim'||t==='art+anim') txt+=`\n🎬 АНІМАЦІЯ\n  Стартова : ${fN(sn.anS)} год\n  Фінальна : ${fN(sn.anF)} год\n  Залишок  : ${fN(anPct)}%`;
-  txt+=`\n\n📊 ЗВЕДЕНО\n  ${t==='art+anim'?'Загальна стартова':'Стартова'} : ${fN(c.totS)} год\n  ${t==='art+anim'?'Загальна фінальна':'Фінальна'} : ${fN(c.totF)} год\n  Залишок подушки : ${fN(c.cPct)}%\n  Поріг PM        : ≥${c.pmThr}% → ${c.pmOk?'✅ дозволено':'❌ не дозволено'}`;
-  if(t!=='anim') txt+=`\n  Поріг Арт-ліда  : ≥${c.artThr}% (арт ${fN(c.artPct)}%) → ${c.alOk?'✅ дозволено':'❌ не дозволено'}`;
-  txt+=`\n\n💸 БОНУСИ\n  PM (${pmLvl}) : ${fN(sn.pmH)} год × ${sn.pmR} грн/год = ${Math.round(sn.pmH*sn.pmR).toLocaleString('uk-UA')} грн`;
-  if(t!=='anim') txt+=`\n  Арт-лід    : ${fN(sn.alH)} год → ${sn.alU>0?sn.alU.toLocaleString('uk-UA')+' грн':'—'}`;
-  if(sn.abH>0) txt+=`\n  Художники/Аніматори : ${fN(sn.abH)} год / ${sn.abU>0?fU(sn.abU):'—'}`;
-  txt+=`\n  ${'─'.repeat(40)}\n  Всього бонусів : ${c.totBU>0?Math.round(c.totBU).toLocaleString('uk-UA')+' грн':'—'} / ${fN(c.totBH)} год\n\n🏁 ФІНАЛЬНА ПОДУШКА ПІСЛЯ БОНУСІВ\n  ${fN(c.finH)} год · ${fN(c.finPct)}% від початкової\n\n${'─'.repeat(40)}\nРозраховано: ${new Date().toLocaleString('uk-UA')}`;
-  navigator.clipboard.writeText(txt).then(()=>toast('📋 Скопійовано!')).catch(()=>toast('⚠️ Помилка'));
-}
-
-function resetAll(){
-  if(!confirm('Очистити всі поля?'))return;
-  ['projName','projDate','artStart','artFinal','animStart','animFinal','pmH','pmU','alRate','alH','alU','artistBonusH','artistBonusU'].forEach(id=>setV(id,''));
-  delete $('alU').dataset.m;
-  $('pmLvl').value=200; $('alLvl').value='';
-  setProjType('art');
-}
-
-/* ══════════════════════════════════════════════════════ */
-/* ── TAB 2: ARTISTS & ANIMATORS ────────────────────────── */
-/* ══════════════════════════════════════════════════════ */
-
-const RATES2={ art:{junior:200,middle:260,senior:390}, anim:{junior:250,middle:320,senior:430} };
-
-let tasks2=[];
-let nextId=1;
-
-function bonusForTask(est,act,type,level,manualH,manualUAH){
-  const kpi=(est>0&&act>0)?(est/act)*100:null;
-  let status='none', bonusH=0, bonusUAH=0, penalty=0;
-  if(kpi!==null){
-    if(kpi<82){ status='penalty'; penalty=1000; }
-    else if(kpi>=115){
-      if(est<=8){ status='small'; }
-      else{
-        status='bonus';
-        const saved=est-act;
-        bonusH=saved>0?Math.round(saved/0.5)*0.5:0;
-      }
-    }
-  }
-  const rate=(RATES2[type]||RATES2.art)[level]||260;
-  bonusUAH=bonusH*rate;
-  // Manual overrides
-  if(manualH!=null) bonusH=manualH;
-  if(manualUAH!=null){ bonusUAH=manualUAH; }
-  else if(manualH!=null){ bonusUAH=manualH*rate; }
-  return{kpi,status,bonusH,bonusUAH,penalty,rate};
-}
-
-function renderTasks2(){
-  const tbody=$('taskBody');
-  const empty=$('taskEmpty');
-  const cnt=$('taskCount');
-  if(!tasks2.length){
-    tbody.innerHTML='';
-    empty.style.display='block';
-    cnt.textContent='';
-    calcSummary2();
-    return;
-  }
-  empty.style.display='none';
-  cnt.textContent=tasks2.length+' задач';
-
-  tbody.innerHTML=tasks2.map((t,i)=>{
-    const {kpi,status,bonusH,bonusUAH,penalty}=bonusForTask(t.est,t.act,t.type,t.level,t.manualH,t.manualUAH);
-    const kpiStr=kpi!==null?fN(kpi)+'%':'—';
-    let kpiCls='kpi-n';
-    if(kpi!==null){ if(kpi<82)kpiCls='kpi-bad'; else if(kpi<115)kpiCls='kpi-n'; else kpiCls='kpi-ok'; }
-    const rowCls=status==='bonus'?'row-bonus':status==='penalty'?'row-penalty':status==='small'?'row-small':'';
-    const statusHtml={
-      bonus:`<span class="status-chip s-bonus">+${fN(bonusH)}г</span>`,
-      penalty:`<span class="status-chip s-penalty">штраф 1000</span>`,
-      small:`<span class="status-chip s-small">≤8г</span>`,
-      none:`<span class="status-chip s-none">—</span>`,
-    }[status]||'';
-    const bHval=t.manualH!=null?t.manualH:bonusH;
-    const bUval=t.manualUAH!=null?t.manualUAH:bonusUAH;
-    return `<tr class="${rowCls}" data-id="${t.id}">
-      <td><input type="text" value="${esc(t.taskNo)}" style="width:58px" oninput="taskSet(${t.id},'taskNo',this.value)"></td>
-      <td><input type="text" class="wide" value="${esc(t.name)}" oninput="taskSet(${t.id},'name',this.value)"></td>
-      <td><input type="text" value="${esc(t.assignee)}" style="width:100px" oninput="taskSetA(${t.id},this.value)"></td>
-      <td><select class="sel-type" onchange="taskSet(${t.id},'type',this.value)">
-        <option value="art" ${t.type==='art'?'selected':''}>🎨 Худ.</option>
-        <option value="anim" ${t.type==='anim'?'selected':''}>🎬 Анім.</option>
-      </select></td>
-      <td><select class="sel-lvl" onchange="taskSet(${t.id},'level',this.value)">
-        <option value="junior" ${t.level==='junior'?'selected':''}>Junior</option>
-        <option value="middle" ${t.level==='middle'?'selected':''}>Middle</option>
-        <option value="senior" ${t.level==='senior'?'selected':''}>Senior</option>
-      </select></td>
-      <td><input type="number" class="m" value="${t.est||''}" min="0" step="0.5" oninput="taskSet(${t.id},'est',+this.value)"></td>
-      <td><input type="number" class="m" value="${t.act||''}" min="0" step="0.5" oninput="taskSet(${t.id},'act',+this.value)"></td>
-      <td><span class="kpi-val ${kpiCls}">${kpiStr}</span></td>
-      <td><input type="number" class="m" value="${bHval||''}" min="0" step="0.5" placeholder="авто"
-        oninput="taskSet(${t.id},'manualH',this.value===''?null:+this.value)"></td>
-      <td><input type="number" class="m" value="${t.manualUAH!=null?t.manualUAH:bonusUAH>0?bonusUAH:''}" min="0" placeholder="авто"
-        onchange="taskSet(${t.id},'manualUAH',this.value===''?null:+this.value)"></td>
-      <td>${statusHtml}</td>
-      <td><button class="ri-del" onclick="delTask(${t.id})" title="Видалити">✕</button></td>
-    </tr>`;
-  }).join('');
-
-  calcSummary2();
-}
-
-function taskSet(id,field,val){
-  const t=tasks2.find(x=>x.id===id); if(!t)return;
-  t[field]=val;
-  // Don't re-render full table on every keystroke for text fields
-  if(field==='est'||field==='act'||field==='type'||field==='level'||field==='manualH'||field==='manualUAH'){
-    renderTasks2();
-  } else {
-    calcSummary2();
-  }
-  saveTasks2();
-}
-
-function taskSetA(id,val){
-  const t=tasks2.find(x=>x.id===id); if(!t)return;
-  t.assignee=val;
-  // Auto-apply profile
-  const prof=profiles.find(p=>p.name.toLowerCase()===val.toLowerCase());
-  if(prof){ t.type=prof.type; t.level=prof.level; renderTasks2(); }
-  saveTasks2();
-}
-
-function delTask(id){
-  tasks2=tasks2.filter(x=>x.id!==id);
-  renderTasks2(); saveTasks2();
-}
-
-function addEmptyTask(){
-  tasks2.push({id:nextId++,taskNo:'',name:'',assignee:'',type:'art',level:'middle',est:0,act:0,manualH:null,manualUAH:null});
-  renderTasks2(); saveTasks2();
-  // scroll table into view
-  $('taskBody').parentElement.scrollIntoView({behavior:'smooth',block:'nearest'});
-}
-
-function clearTasks(){
-  if(tasks2.length&&!confirm('Очистити всі задачі?'))return;
-  tasks2=[]; renderTasks2(); saveTasks2(); toast('🗑 Таблиця очищена');
-}
-
-function calcSummary2(){
-  let totalBonusH=0, totalBonusUAH=0, totalPenalty=0, penaltyN=0;
-  tasks2.forEach(t=>{
-    const b=bonusForTask(t.est,t.act,t.type,t.level,t.manualH,t.manualUAH);
-    totalBonusH+=b.bonusH;
-    totalBonusUAH+=b.bonusUAH;
-    if(b.status==='penalty'){totalPenalty+=1000;penaltyN++;}
-  });
-  const netUAH=totalBonusUAH-totalPenalty;
-  $('s2bonus').textContent=totalBonusUAH>0?Math.round(totalBonusUAH).toLocaleString('uk-UA')+' грн':'—';
-  $('s2bonusH').textContent=totalBonusH>0?fN(totalBonusH)+' год':'—';
-  $('s2penalty').textContent=totalPenalty>0?Math.round(totalPenalty).toLocaleString('uk-UA')+' грн':'—';
-  $('s2penaltyN').textContent=penaltyN?penaltyN+' задач':'—';
-  const netEl=$('s2net');
-  netEl.textContent=netUAH!==0?Math.round(netUAH).toLocaleString('uk-UA')+' грн':'0 грн';
-  netEl.className='sum2-val '+(netUAH>0?'ok':netUAH<0?'bad':'');
-
-  const eur=n('eurRate');
-  const hrs=eur>0&&netUAH>0?+(netUAH/eur/8).toFixed(2):0;
-  setV('s2hours',hrs>0?hrs:'');
-  // store for pullArtistBonus
-  $('s2hours').dataset.uah=netUAH>0?Math.round(netUAH):0;
-}
-
-function transferToTab1(){
-  const hrs=parseFloat($('s2hours').value)||0;
-  const uah=parseFloat($('s2hours').dataset.uah)||0;
-  setV('artistBonusH',hrs>0?hrs:'');
-  setV('artistBonusU',uah>0?uah:'');
-  calc();
-  // Switch to Tab 1
-  document.querySelectorAll('.tt').forEach(b=>b.classList.remove('active'));
-  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
-  $('tab-pm').classList.add('active');
-  document.querySelectorAll('.tt')[0].classList.add('active');
-  toast('→ Перенесено до Tab 1');
-}
-
-/* ── PASTE FROM EXCEL ────────────────────────────────── */
-function parsePaste(){
-  const raw=$('pasteBuf').value.trim();
-  if(!raw){toast('⚠️ Вставте дані в поле вище');return;}
-  const lines=raw.split('\n');
-  let added=0;
-  lines.forEach(line=>{
-    const cols=line.split('\t').map(c=>c.trim().replace(',','.'));
-    if(cols.length<5)return;
-    const taskNo=cols[0], name=cols[1], assignee=cols[2];
-    // cols[3] = Tasks count (skip), cols[4] = est, cols[5] = act
-    const est=parseFloat(cols[4])||0;
-    const act=parseFloat(cols[5])||0;
-    if(!name&&est===0)return;
-    // try to skip header row
-    if(isNaN(est)&&isNaN(act))return;
-    const prof=profiles.find(p=>p.name.toLowerCase()===assignee.toLowerCase());
-    tasks2.push({
-      id:nextId++, taskNo, name, assignee,
-      type:prof?prof.type:'art',
-      level:prof?prof.level:'middle',
-      est, act, manualH:null, manualUAH:null
-    });
-    added++;
-  });
-  $('pasteBuf').value='';
-  renderTasks2(); saveTasks2();
-  toast(`✅ Додано ${added} задач`);
-}
-
-/* ── JIRA BASIC AUTH via CORS PROXY ─────────────────── */
-const JIRA_PROXY='https://pmcheck.otkidach-anastasia23.workers.dev';
-
-let jiraCreds={domain:'',email:'',token:''};
-try{ const j=JSON.parse(localStorage.getItem('oh_jira')||'null'); if(j&&j.domain) jiraCreds=j; }catch(e){}
-
+// ===================== JIRA =====================
 function saveJiraSettings(){
-  jiraCreds={
-    domain:s('jiraDomain').replace(/^https?:\/\//,'').replace(/\/$/,''),
-    email:s('jiraEmail'),
-    token:s('jiraToken')
-  };
-  try{ localStorage.setItem('oh_jira',JSON.stringify(jiraCreds)); }catch(e){}
+  const domain = document.getElementById('jiraDomain').value.trim()
+    .replace(/^https?:\/\//,'').replace(/\/+$/,'');
+  const email = document.getElementById('jiraEmail').value.trim();
+  const token = document.getElementById('jiraToken').value.trim();
+  if(!domain||!email||!token){ toast('Заповни всі поля Jira',true); return; }
+  jiraCreds = {domain, email, token};
+  localStorage.setItem('oh_jira', JSON.stringify(jiraCreds));
+  document.getElementById('jiraSaveMsg').style.display='inline';
+  setTimeout(()=>document.getElementById('jiraSaveMsg').style.display='none',2000);
+  toast('✓ Налаштування Jira збережено');
 }
 
 async function jiraGet(path){
-  const {domain:rawDomain,email,token}=jiraCreds;
-  if(!rawDomain||!email||!token) throw new Error('no_creds');
-  // always strip protocol + trailing slash defensively
-  const domain=rawDomain.replace(/^https?:\/\//,'').replace(/\/+$/,'');
-  const jiraUrl='https://'+domain+path;
-  const proxyUrl=JIRA_PROXY+'?url='+encodeURIComponent(jiraUrl);
-  const resp=await fetch(proxyUrl,{headers:{'Authorization':'Basic '+btoa(email+':'+token),'Accept':'application/json'}});
+  const {domain:raw, email, token} = jiraCreds;
+  if(!raw||!email||!token) throw new Error('no_creds');
+  const domain = raw.replace(/^https?:\/\//,'').replace(/\/+$/,'');
+  const jiraUrl = 'https://'+domain+path;
+  const proxyUrl = JIRA_PROXY+'?url='+encodeURIComponent(jiraUrl);
+  const resp = await fetch(proxyUrl,{
+    headers:{
+      'Authorization':'Basic '+btoa(email+':'+token),
+      'Accept':'application/json'
+    }
+  });
   if(resp.status===401) throw new Error('Невірний email або API token');
   if(resp.status===403) throw new Error('Немає доступу до проекту');
   if(resp.status===400) throw new Error('Невірний project key або JQL');
   if(resp.status===404) throw new Error('Проект не знайдено — перевір ключ проекту');
-  if(resp.status===410) throw new Error('Jira: невірний домен або URL (410). Перевір — формат: picshotstudio.atlassian.net');
+  if(resp.status===410) throw new Error('Jira: невірний домен або URL (410). Формат: picshotstudio.atlassian.net');
   if(!resp.ok) throw new Error('Jira error '+resp.status);
   return resp.json();
 }
 
-function showNewAssigneeUI(assignees){
-  return new Promise(resolve=>{
-    const overlay=document.createElement('div');
-    overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-    overlay.innerHTML=`<div style="background:var(--surface);border-radius:12px;padding:24px;max-width:520px;width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)">
-      <div style="font-weight:700;font-size:15px;margin-bottom:6px">👥 Нові виконавці з Jira</div>
-      <div style="font-size:13px;color:var(--text-2);margin-bottom:14px">Знайдено <strong>${assignees.length}</strong> нових людей. Вкажіть тип та рівень — збережуться в профілях.</div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr>
-          <th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)">Ім'я</th>
-          <th style="padding:5px 8px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)">Тип</th>
-          <th style="padding:5px 8px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)">Рівень</th>
-        </tr></thead>
-        <tbody>${assignees.map((a,i)=>`<tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border)">${esc(a.name)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border)">
-            <select id="na_t${i}" style="width:90px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);font-size:12px;font-family:inherit">
-              <option value="art">🎨 Худ.</option><option value="anim">🎬 Анім.</option>
-            </select>
-          </td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border)">
-            <select id="na_l${i}" style="width:90px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);font-size:12px;font-family:inherit">
-              <option value="junior">Junior</option><option value="middle" selected>Middle</option><option value="senior">Senior</option>
-            </select>
-          </td>
-        </tr>`).join('')}</tbody>
-      </table>
-      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-        <button id="naSaveBtn" class="btn bp-">💾 Зберегти та продовжити</button>
-        <button id="naSkipBtn" class="btn bg-">Пропустити</button>
-      </div>
-    </div>`;
-    document.body.appendChild(overlay);
-    overlay.querySelector('#naSaveBtn').onclick=()=>{
-      assignees.forEach((a,i)=>{
-        if(!profiles.find(p=>p.name.toLowerCase()===a.name.toLowerCase())){
-          profiles.push({name:a.name,type:document.getElementById('na_t'+i)?.value||'art',level:document.getElementById('na_l'+i)?.value||'middle'});
-        }
-      });
-      saveProfiles(); renderProfiles();
-      document.body.removeChild(overlay); resolve();
-    };
-    overlay.querySelector('#naSkipBtn').onclick=()=>{ document.body.removeChild(overlay); resolve(); };
-  });
+async function fetchJQL(jql, fields='summary,timetracking,assignee'){
+  const allIssues = [];
+  let startAt = 0;
+  let total = Infinity;
+  while(startAt < total){
+    const data = await jiraGet(
+      `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=100&startAt=${startAt}&fields=${fields}`
+    );
+    total = data.total || 0;
+    const issues = data.issues || [];
+    if(issues.length === 0) break;
+    allIssues.push(...issues);
+    startAt += issues.length;
+    if(allIssues.length >= total) break;
+  }
+  return allIssues;
+}
+
+function issueToTask(issue){
+  const tt = issue.fields?.timetracking || {};
+  const est = (tt.originalEstimateSeconds || issue.fields?.timeoriginalestimate || 0) / 3600;
+  const act = (tt.timeSpentSeconds || issue.fields?.timespent || 0) / 3600;
+  const assignee = issue.fields?.assignee?.displayName || '';
+  return {
+    id: nextId++,
+    key: issue.key,
+    name: issue.fields?.summary || '',
+    assignee,
+    role: 'Худ',
+    grade: 'Mid',
+    est: Math.round(est*100)/100,
+    act: Math.round(act*100)/100,
+    manualUAH: null,
+    ignorepenalty: false
+  };
 }
 
 async function loadFromJira(){
-  const {domain,email,token}=jiraCreds;
-  if(!domain||!email||!token){
-    toast('⚙️ Вкажіть дані Jira у розділі вище');
-    // Open the collapsible
-    const b=$('jiraSet'); if(b.classList.contains('hidden')){ b.classList.remove('hidden'); $('jiraArrow').classList.add('open'); }
-    return;
-  }
-  const key=s('projKey2').toUpperCase();
-  if(!key){ toast('⚠️ Вкажіть ключ проекту'); return; }
-  toast('⏳ Завантаження задач…');
+  if(!jiraCreds.domain){ toast('Спочатку збережи налаштування Jira',true); return; }
+  const key = document.getElementById('projKey2').value.trim();
+  if(!key){ toast('Введи ключ проекту',true); return; }
+
+  const prog = document.getElementById('loadProgress');
+  prog.style.display='inline';
+  prog.textContent='Завантажую...';
+
   try{
-    let startAt=0, allIssues=[], total=Infinity;
-    while(allIssues.length<total){
-      const data=await jiraGet(`/rest/api/3/search/jql?jql=project="${key}" ORDER BY key ASC&maxResults=100&startAt=${startAt}&fields=summary,timetracking,assignee`);
-      const batch=data.issues||[];
-      allIssues=allIssues.concat(batch);
-      total=data.total||0;
-      if(!batch.length) break;
-      startAt+=batch.length;
-    }
-    // Detect new assignees not yet in profiles
-    const newMap=new Map();
-    allIssues.forEach(issue=>{
-      const asgn=issue.fields?.assignee;
-      if(asgn){
-        const nm=asgn.displayName||asgn.emailAddress||'';
-        if(nm&&!newMap.has(nm.toLowerCase())&&!profiles.find(p=>p.name.toLowerCase()===nm.toLowerCase())){
-          newMap.set(nm.toLowerCase(),{name:nm});
-        }
-      }
-    });
-    if(newMap.size) await showNewAssigneeUI([...newMap.values()]);
-    // Build task list
-    tasks2=[];
-    allIssues.forEach(issue=>{
-      const nm=issue.fields?.summary||'';
-      const asgn=issue.fields?.assignee;
-      const assignee=asgn?(asgn.displayName||asgn.emailAddress||''):'';
-      // timetracking field: originalEstimateSeconds / timeSpentSeconds
-      const tt=issue.fields?.timetracking||{};
-      const est=(tt.originalEstimateSeconds||issue.fields?.timeoriginalestimate||0)/3600;
-      const act=(tt.timeSpentSeconds||issue.fields?.timespent||0)/3600;
-      const prof=profiles.find(p=>p.name.toLowerCase()===assignee.toLowerCase());
-      tasks2.push({id:nextId++,taskNo:issue.key,name:nm,assignee,
-        type:prof?.type||'art',level:prof?.level||'middle',
-        est:parseFloat(est.toFixed(2)),act:parseFloat(act.toFixed(2)),
-        manualH:null,manualUAH:null});
-    });
-    renderTasks2(); saveTasks2();
-    toast(`✅ Завантажено ${tasks2.length} задач з Jira`);
+    const jql = `project="${key}" ORDER BY key ASC`;
+    const issues = await fetchJQL(jql);
+    tasks2 = [];
+    nextId = 1;
+    tasks2 = issues.map(issueToTask);
+    prog.textContent=`✓ Завантажено ${tasks2.length} задач`;
+    setTimeout(()=>prog.style.display='none',3000);
+    renderTasks2();
+    saveTasks2();
+    calc();
+    toast(`✓ Завантажено ${tasks2.length} задач з ${key}`);
   }catch(e){
-    console.error(e);
-    if(e.message==='no_creds'){
-      toast('⚙️ Вкажіть дані Jira у розділі вище');
-    } else {
-      toast('⚠️ '+e.message);
-    }
+    prog.style.display='none';
+    toast('❌ '+e.message, true);
   }
 }
 
-/* ── PROFILES ────────────────────────────────────────── */
-let profiles=[];
-try{profiles=JSON.parse(localStorage.getItem('oh_ppl')||'[]');}catch(e){}
+async function loadByKeys(){
+  if(!jiraCreds.domain){ toast('Спочатку збережи налаштування Jira',true); return; }
+  const raw = document.getElementById('addByKey').value.trim();
+  if(!raw){ toast('Введи хоча б один ключ',true); return; }
 
-function saveProfiles(){ try{localStorage.setItem('oh_ppl',JSON.stringify(profiles));}catch(e){} }
+  // Parse keys: split by comma or space, clean up
+  const keys = raw.split(/[,\s]+/).map(k=>k.trim().toUpperCase()).filter(k=>k.length>0);
+  if(keys.length===0){ toast('Не знайдено жодного ключа',true); return; }
+
+  const prog = document.getElementById('loadProgress');
+  prog.style.display='inline';
+  prog.textContent=`Завантажую ${keys.length} задач...`;
+
+  try{
+    // JQL: key in (KEY-1, KEY-2, ...)
+    const jql = `key in (${keys.join(',')}) ORDER BY key ASC`;
+    const issues = await fetchJQL(jql);
+
+    // Check which keys already exist and skip them
+    const existingKeys = new Set(tasks2.map(t=>t.key));
+    const newIssues = issues.filter(i=>!existingKeys.has(i.key));
+    const skipped = issues.length - newIssues.length;
+
+    const newTasks = newIssues.map(issueToTask);
+    tasks2.push(...newTasks);
+
+    // Clear the input
+    document.getElementById('addByKey').value = '';
+
+    prog.textContent=`✓ Додано ${newTasks.length} задач${skipped>0?' ('+skipped+' вже є)':''}`;
+    setTimeout(()=>prog.style.display='none',3000);
+    renderTasks2();
+    saveTasks2();
+    calc();
+    toast(`✓ Додано ${newTasks.length} задач${skipped>0?', '+skipped+' пропущено (дублі)':''}`);
+  }catch(e){
+    prog.style.display='none';
+    toast('❌ '+e.message, true);
+  }
+}
+
+// ===================== TASKS =====================
+function addTask2(){
+  tasks2.push({id:nextId++, key:'', name:'', assignee:'', role:'Худ', grade:'Mid', est:0, act:0, manualUAH:null, ignorepenalty:false});
+  renderTasks2();
+  saveTasks2();
+}
+
+function taskSet(id, field, val){
+  const t = tasks2.find(t=>t.id===id);
+  if(!t) return;
+  t[field] = val;
+  renderTasks2();
+  saveTasks2();
+  calc();
+}
+
+function taskSetNoRender(id, field, val){
+  const t = tasks2.find(t=>t.id===id);
+  if(!t) return;
+  t[field] = val;
+  saveTasks2();
+  calc();
+}
+
+function removeTask2(id){
+  tasks2 = tasks2.filter(t=>t.id!==id);
+  renderTasks2();
+  saveTasks2();
+  calc();
+}
+
+function bonusForTask(t){
+  const kpi = t.act>0 ? (t.est/t.act)*100 : 0;
+  const rate = (RATES[t.role]||RATES['Худ'])[t.grade] || 260;
+  const eur = n('eurRate2') || 45;
+
+  if(t.manualUAH!==null){
+    // Manual override: show as manual bonus
+    const manH = t.manualUAH / rate;
+    return {status:'manual', kpi, bonusH:manH, bonusUAH:t.manualUAH, rate};
+  }
+
+  if(kpi < 82 && t.est > 0 && t.act > 0 && !t.ignorepenalty){
+    return {status:'penalty', kpi, bonusH:0, bonusUAH:-1000, rate};
+  }
+  if(kpi >= 115 && t.est > 8){
+    const overshoot = t.act - t.est;
+    // bonus hours = how much under estimate they were... actually:
+    // bonus = (est - act) hours if act < est, only if kpi >= 115
+    const savedH = t.est - t.act; // positive if came in under est
+    const bonusH = savedH > 0 ? savedH : 0;
+    const bonusUAH = bonusH * rate;
+    return {status:'bonus', kpi, bonusH, bonusUAH, rate};
+  }
+  return {status:'no', kpi, bonusH:0, bonusUAH:0, rate};
+}
+
+function renderTasks2(){
+  const tbody = document.getElementById('taskBody2');
+  if(!tbody) return;
+  tbody.innerHTML = tasks2.map(t=>{
+    const b = bonusForTask(t);
+    const kpiStr = t.act>0 ? b.kpi.toFixed(1)+'%' : '-';
+    const jiraKey = t.key;
+    const keyHtml = jiraKey && jiraCreds.domain
+      ? `<a href="https://${jiraCreds.domain}/browse/${jiraKey}" target="_blank" class="key-link">${jiraKey}</a>`
+      : `<input type="text" class="m" value="${jiraKey||''}" placeholder="KEY-1" onchange="taskSet(${t.id},'key',this.value)" style="width:70px">`;
+
+    const wouldBePenalty = !t.ignorepenalty ? false : (b.kpi < 82 && b.kpi > 0 && t.est > 0 && t.act > 0);
+    const effectivePenalty = b.status === 'penalty';
+    const badgeClass = b.status==='bonus'?'badge-bonus':effectivePenalty?'badge-penalty':b.status==='manual'?'badge-manual':t.ignorepenalty&&wouldBePenalty?'badge-no':'badge-no';
+    const badgeLabel = b.status==='bonus'?'бонус':effectivePenalty?'штраф':b.status==='manual'?'вручну':'—';
+
+    const bonusUAHDisplay = effectivePenalty?'-1000':(b.bonusUAH>0?Math.round(b.bonusUAH):'—');
+    const bonusHDisplay = b.bonusH>0?b.bonusH.toFixed(2):'—';
+    const penaltyCancelBtn = effectivePenalty
+      ? `<button class="btn-sm btn-warn" style="margin-left:4px;font-size:.72rem" title="Скасувати штраф для цієї задачі" onclick="taskSet(${t.id},'ignorepenalty',true)">✕ штраф</button>`
+      : (t.ignorepenalty && b.kpi < 82 && b.kpi > 0 && t.est > 0 && t.act > 0
+          ? `<button class="btn-sm" style="margin-left:4px;font-size:.72rem;background:#333;color:#aaa" title="Відновити штраф" onclick="taskSet(${t.id},'ignorepenalty',false)">↩ штраф</button>`
+          : '');
+
+    return `<tr>
+      <td>${keyHtml}</td>
+      <td><input type="text" value="${escHtml(t.name)}" placeholder="Назва задачі" onchange="taskSet(${t.id},'name',this.value)" style="width:160px;background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 6px;color:#e0e0e0;font-size:.82rem"></td>
+      <td><input type="text" value="${escHtml(t.assignee)}" placeholder="Ім'я" onchange="taskSet(${t.id},'assignee',this.value)" style="width:110px;background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 6px;color:#e0e0e0;font-size:.82rem"></td>
+      <td><select onchange="taskSet(${t.id},'role',this.value)" style="background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 4px;color:#e0e0e0;font-size:.8rem">
+        <option value="Худ" ${t.role==='Худ'?'selected':''}>Худ</option>
+        <option value="Анім" ${t.role==='Анім'?'selected':''}>Анім</option>
+      </select></td>
+      <td><select onchange="taskSet(${t.id},'grade',this.value)" style="background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 4px;color:#e0e0e0;font-size:.8rem">
+        <option value="Jr" ${t.grade==='Jr'?'selected':''}>Jr</option>
+        <option value="Mid" ${t.grade==='Mid'?'selected':''}>Mid</option>
+        <option value="Sr" ${t.grade==='Sr'?'selected':''}>Sr</option>
+      </select></td>
+      <td><input type="number" class="m" value="${t.est||''}" min="0" step="0.5" placeholder="0" onchange="taskSet(${t.id},'est',+this.value||0)"></td>
+      <td><input type="number" class="m" value="${t.act||''}" min="0" step="0.5" placeholder="0" onchange="taskSet(${t.id},'act',+this.value||0)"></td>
+      <td style="font-weight:600;color:${b.kpi>=115?'#4caf83':b.kpi<82&&b.kpi>0?'#ef5350':'#aaa'}">${kpiStr}</td>
+      <td><span class="badge ${badgeClass}">${badgeLabel}</span>${penaltyCancelBtn}</td>
+      <td style="color:#4caf83">${bonusHDisplay}</td>
+      <td style="color:#4caf83;font-weight:600">${bonusUAHDisplay}</td>
+      <td><input type="number" class="m" value="${t.manualUAH!=null?t.manualUAH:''}" min="0" placeholder="авто"
+        onchange="taskSetNoRender(${t.id},'manualUAH',this.value===''?null:+this.value)"></td>
+      <td><button class="btn-sm btn-danger" onclick="removeTask2(${t.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ===================== PROFILES =====================
+function addProfile(){
+  profiles.push({id:nextId++, name:'', role:'Худ', grade:'Mid', hours:0});
+  renderProfiles();
+  saveProfiles();
+}
+
+function profileSet(id, field, val){
+  const p = profiles.find(p=>p.id===id);
+  if(!p) return;
+  p[field]=val;
+  renderProfiles();
+  saveProfiles();
+  calc();
+}
+
+function removeProfile(id){
+  profiles=profiles.filter(p=>p.id!==id);
+  renderProfiles();
+  saveProfiles();
+}
 
 function renderProfiles(){
-  const el=$('profTbl');
-  if(!profiles.length){
-    el.innerHTML='<div style="font-size:12px;color:var(--text-2);padding:6px 0">Профілі ще не додані. Натисніть «+ Додати виконавця».</div>';
+  const area = document.getElementById('profilesArea');
+  if(!area) return;
+  if(profiles.length===0){
+    area.innerHTML='<div style="color:#555;font-size:.82rem">Немає записів. Додай людину щоб бачити розбивку бонусу.</div>';
     return;
   }
-  el.innerHTML=`<table class="ptbl">
-    <thead><tr><th>Ім'я / нік</th><th>Тип</th><th>Рівень</th><th></th></tr></thead>
-    <tbody>${profiles.map((p,i)=>`<tr>
-      <td><input type="text" value="${esc(p.name)}" oninput="profSet(${i},'name',this.value)"></td>
-      <td><select style="width:90px" onchange="profSet(${i},'type',this.value)">
-        <option value="art" ${p.type==='art'?'selected':''}>🎨 Худ.</option>
-        <option value="anim" ${p.type==='anim'?'selected':''}>🎬 Анім.</option>
+  area.innerHTML=`<table><thead><tr><th>Ім'я</th><th>Роль</th><th>Грейд</th><th>Факт (год)</th><th>Бонус (грн)</th><th></th></tr></thead><tbody>
+  ${profiles.map(p=>{
+    const rate=(RATES[p.role]||RATES['Худ'])[p.grade]||260;
+    const eur=n('eurRate2')||45;
+    // Individual bonus: sum of their tasks
+    const myTasks=tasks2.filter(t=>t.assignee&&p.name&&t.assignee.toLowerCase().includes(p.name.toLowerCase()));
+    const myBonus=myTasks.reduce((s,t)=>{ const b=bonusForTask(t); return s+(b.status==='penalty'?-1000:b.bonusUAH); },0);
+    return `<tr>
+      <td><input type="text" value="${escHtml(p.name)}" placeholder="Ім'я" onchange="profileSet(${p.id},'name',this.value)" style="width:120px;background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 6px;color:#e0e0e0;font-size:.82rem"></td>
+      <td><select onchange="profileSet(${p.id},'role',this.value)" style="background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 4px;color:#e0e0e0;font-size:.8rem">
+        <option value="Худ" ${p.role==='Худ'?'selected':''}>Худ</option>
+        <option value="Анім" ${p.role==='Анім'?'selected':''}>Анім</option>
       </select></td>
-      <td><select style="width:90px" onchange="profSet(${i},'level',this.value)">
-        <option value="junior" ${p.level==='junior'?'selected':''}>Junior</option>
-        <option value="middle" ${p.level==='middle'?'selected':''}>Middle</option>
-        <option value="senior" ${p.level==='senior'?'selected':''}>Senior</option>
+      <td><select onchange="profileSet(${p.id},'grade',this.value)" style="background:#0f1117;border:1px solid #222;border-radius:4px;padding:3px 4px;color:#e0e0e0;font-size:.8rem">
+        <option value="Jr" ${p.grade==='Jr'?'selected':''}>Jr</option>
+        <option value="Mid" ${p.grade==='Mid'?'selected':''}>Mid</option>
+        <option value="Sr" ${p.grade==='Sr'?'selected':''}>Sr</option>
       </select></td>
-      <td><button class="ri-del" onclick="delProfile(${i})">✕</button></td>
-    </tr>`).join('')}
-    </tbody></table>`;
+      <td><input type="number" class="m" value="${p.hours||''}" min="0" step="0.5" placeholder="0" onchange="profileSet(${p.id},'hours',+this.value||0)"></td>
+      <td style="font-weight:700;color:${myBonus>0?'#4caf83':myBonus<0?'#ef5350':'#aaa'}">${myBonus!==0?Math.round(myBonus)+' грн':'—'}</td>
+      <td><button class="btn-sm btn-danger" onclick="removeProfile(${p.id})">✕</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
 }
 
-function profSet(i,field,val){ profiles[i][field]=val; saveProfiles(); }
-function addProfile(){ profiles.push({name:'',type:'art',level:'middle'}); renderProfiles(); saveProfiles(); }
-function delProfile(i){ profiles.splice(i,1); renderProfiles(); saveProfiles(); }
+// ===================== CALC =====================
+function getThresholds(type, artStart, animStart){
+  const totStart = artStart + animStart;
+  if(type==='anim'){
+    const t = animStart<=140 ? 15 : 22;
+    return {artThr:null, pmThr:t};
+  }
+  if(type==='art+anim'){
+    const pmThr = totStart<=500 ? 45 : 50;
+    const artThr = totStart<=500 ? 30 : 35;
+    return {artThr, pmThr};
+  }
+  // art only
+  const artThr = artStart<=350 ? 20 : 25;
+  return {artThr, pmThr:artThr};
+}
 
-/* ── PERSIST TASKS ────────────────────────────────────── */
-function saveTasks2(){ try{localStorage.setItem('oh_t2',JSON.stringify(tasks2));}catch(e){} }
-try{ const t=JSON.parse(localStorage.getItem('oh_t2')||'[]'); if(t.length){ tasks2=t; nextId=Math.max(...t.map(x=>x.id))+1; } }catch(e){}
+function calc(){
+  const artStart = n('artStart');
+  const animStart = n('animStart');
+  const type = document.getElementById('teamType')?.value || 'art';
 
-/* ── COPY REPORT TAB 2 ────────────────────────────────── */
-function copyRep2(){
-  calcSummary2();
-  const net=parseFloat($('s2hours').dataset.uah)||0;
-  const hrs=parseFloat($('s2hours').value)||0;
-  const eur=n('eurRate');
-  let txt=`🎨 БОНУСИ ХУДОЖНИКІВ ТА АНІМАТОРІВ\n${'═'.repeat(44)}\n`;
-  tasks2.forEach(t=>{
-    const b=bonusForTask(t.est,t.act,t.type,t.level,t.manualH,t.manualUAH);
-    const kpiStr=b.kpi!==null?fN(b.kpi)+'%':'—';
-    const type=t.type==='anim'?'Анім':'Худ.';
-    const lvl={junior:'Jr',middle:'Mid',senior:'Sr'}[t.level]||t.level;
-    const bStr=b.status==='bonus'?`+${fN(b.bonusH)}г / ${Math.round(b.bonusUAH).toLocaleString('uk-UA')} грн`:b.status==='penalty'?'штраф -1000 грн':b.status==='small'?'≤8г, немає':'—';
-    txt+=`${t.taskNo||'  '} | ${t.name.substring(0,30).padEnd(30)} | ${t.assignee.substring(0,14).padEnd(14)} | ${type} ${lvl} | KPI ${kpiStr} | ${bStr}\n`;
+  const artTasks = tasks2.filter(t=>t.role==='Худ');
+  const animTasks = tasks2.filter(t=>t.role==='Анім');
+
+  const sumBonusH = (arr) => arr.reduce((s,t)=>{ const b=bonusForTask(t); return s+(b.bonusH>0?b.bonusH:0); },0);
+  const sumBonusUAH = (arr) => arr.reduce((s,t)=>{ const b=bonusForTask(t); return s+(b.status==='penalty'?-1000:b.bonusUAH>0?b.bonusUAH:0); },0);
+
+  const artH = sumBonusH(artTasks);
+  const animH = sumBonusH(animTasks);
+  const totalBonusUAH = sumBonusUAH([...artTasks, ...animTasks]);
+
+  const {artThr, pmThr} = getThresholds(type, artStart, animStart);
+
+  const thrDisp = type==='anim' ? pmThr+'% (Анім)' : (type==='art+anim' ? `Арт ${artThr}% / PM ${pmThr}%` : artThr+'%');
+
+  // Min pool for art
+  const minArtPool = artStart * (artThr||0) / 100;
+  const minAnimPool = animStart * (pmThr||0) / 100;
+
+  let minPool = '-';
+  let poolStatus = '-';
+  if(type==='art'){
+    minPool = minArtPool.toFixed(1)+' год';
+    poolStatus = artH >= minArtPool ? '✅ Пул набрано' : `❌ Не вистачає ${(minArtPool-artH).toFixed(1)} год`;
+  } else if(type==='anim'){
+    minPool = minAnimPool.toFixed(1)+' год';
+    poolStatus = animH >= minAnimPool ? '✅ Пул набрано' : `❌ Не вистачає ${(minAnimPool-animH).toFixed(1)} год`;
+  } else {
+    const totMin = minArtPool + minAnimPool;
+    minPool = totMin.toFixed(1)+' год';
+    const totH = artH + animH;
+    poolStatus = totH >= totMin ? '✅ Пул набрано' : `❌ Не вистачає ${(totMin-totH).toFixed(1)} год`;
+  }
+
+  setEl('sumArtH', artH.toFixed(2)+' год');
+  setEl('sumAnimH', animH.toFixed(2)+' год');
+  setEl('sumThr', thrDisp);
+  setEl('sumMinPool', minPool);
+  setEl('sumPoolStatus', poolStatus);
+  setEl('sumTotalUAH', Math.round(totalBonusUAH)+' грн');
+
+  // Fix 3: hide hourly pool rows when penalties exist
+  const activePenalties = tasks2.filter(t => bonusForTask(t).status === 'penalty');
+  const hasPenalties = activePenalties.length > 0;
+  ['rowArtH','rowAnimH','rowThr','rowMinPool','rowPoolStatus'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.style.display = hasPenalties ? 'none' : '';
   });
-  txt+=`${'─'.repeat(44)}\n`;
-  txt+=`Бонус разом : ${$('s2bonus').textContent}\nШтрафи      : ${$('s2penalty').textContent}\nНетто       : ${$('s2net').textContent}\n`;
-  if(eur>0) txt+=`Курс €      : ${eur} грн\nГодин подушки: ${fN(hrs)} год\n`;
-  txt+=`\nРозраховано: ${new Date().toLocaleString('uk-UA')}`;
-  navigator.clipboard.writeText(txt).then(()=>toast('📋 Скопійовано!')).catch(()=>toast('⚠️ Помилка'));
+  // Show штраф breakdown when penalties exist
+  const onlyBonusUAH = [...artTasks,...animTasks].reduce((s,t)=>{
+    const b=bonusForTask(t); return s+(b.status==='bonus'||b.status==='manual'?b.bonusUAH:0);
+  },0);
+  const penaltyUAH = activePenalties.length * -1000;
+  document.getElementById('rowBonusDetail').style.display = hasPenalties ? '' : 'none';
+  document.getElementById('rowPenaltyDetail').style.display = hasPenalties ? '' : 'none';
+  setEl('sumBonusOnly', Math.round(onlyBonusUAH)+' грн');
+  setEl('sumPenaltyOnly', penaltyUAH+' грн ('+activePenalties.length+' шт.)');
+
+  renderProfiles();
 }
 
-/* ── НОВІ ФУНКЦІЇ TAB 2 ───────────────────────────────── */
+function setEl(id, val){ const el=document.getElementById(id); if(el) el.textContent=val; }
 
+function calcT1(){
+  const artBonusUAH = n('artBonusUAH');
+  const pmThr = n('pmThrInput');
+  const alThr = n('alThrInput');
+
+  const pmBonus = artBonusUAH * pmThr / 100;
+  const alBonus = artBonusUAH * alThr / 100;
+
+  setEl('t1PmUAH', Math.round(pmBonus)+' грн');
+  setEl('t1AlUAH', Math.round(alBonus)+' грн');
+}
+
+// ===================== SAVE / LOAD =====================
+function saveTasks2(){ try{ localStorage.setItem('oh_t2', JSON.stringify(tasks2)); }catch(e){} }
+function saveProfiles(){ try{ localStorage.setItem('oh_ppl', JSON.stringify(profiles)); }catch(e){} }
+
+function restoreState(){
+  try{
+    const j = JSON.parse(localStorage.getItem('oh_jira')||'{}');
+    if(j.domain){
+      j.domain = j.domain.replace(/^https?:\/\//,'').replace(/\/+$/,'');
+      jiraCreds = j;
+      setV('jiraDomain', j.domain);
+    }
+    if(j.email) setV('jiraEmail', j.email);
+    if(j.token) setV('jiraToken', j.token);
+  }catch(e){}
+
+  try{
+    const t = JSON.parse(localStorage.getItem('oh_t2')||'[]');
+    tasks2 = t;
+    if(tasks2.length>0) nextId = Math.max(...tasks2.map(t=>t.id))+1;
+  }catch(e){}
+
+  try{
+    const p = JSON.parse(localStorage.getItem('oh_ppl')||'[]');
+    profiles = p;
+  }catch(e){}
+
+  try{
+    const eur = localStorage.getItem('oh_eur');
+    if(eur){ setV('eurRate2', eur); }
+  }catch(e){}
+
+  // Check hash for shared link
+  if(location.hash && location.hash.length>1){
+    try{
+      const data = JSON.parse(atob(location.hash.slice(1)));
+      if(data.tasks2){ tasks2=data.tasks2; if(tasks2.length>0) nextId=Math.max(...tasks2.map(t=>t.id))+1; }
+      if(data.projKey) setV('projKey2', data.projKey);
+      if(data.eur) setV('eurRate2', data.eur);
+      toast('✓ Звіт завантажено з посилання');
+    }catch(e){}
+  }
+}
+
+function saveLink(){
+  try{
+    const data = {
+      tasks2,
+      projKey: document.getElementById('projKey2')?.value||'',
+      eur: n('eurRate2')
+    };
+    const hash = btoa(JSON.stringify(data));
+    history.replaceState(null,'',location.pathname+location.search+'#'+hash);
+    navigator.clipboard?.writeText(location.href).then(()=>toast('✓ Посилання скопійовано!')).catch(()=>toast('✓ Посилання оновлено у рядку браузера'));
+  }catch(e){ toast('Помилка при збереженні',true); }
+}
+
+// ===================== START NEW REPORT =====================
 function startNewReport(){
-  const overlay=document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  overlay.innerHTML=`<div style="background:var(--surface);border-radius:12px;padding:24px;max-width:360px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35)">
-    <div style="font-weight:700;font-size:15px;margin-bottom:10px">🗑 Новий звіт</div>
-    <div style="font-size:13px;color:var(--text-2);margin-bottom:18px">Всі задачі будуть видалені. Профілі виконавців збережуться.</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn bg-" onclick="this.closest('[style]').remove()">Скасувати</button>
-      <button class="btn bp-" id="confirmClear">Очистити</button>
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML=`<div class="modal">
+    <h3>🗑 Новий звіт</h3>
+    <p>Всі задачі та профілі будуть видалені. Продовжити?</p>
+    <div class="btn-row">
+      <button class="btn-danger" id="confirmNew">Так, почати новий</button>
+      <button class="btn-primary" id="cancelNew">Скасувати</button>
     </div>
   </div>`;
   document.body.appendChild(overlay);
-  overlay.querySelector('#confirmClear').onclick=()=>{
+  document.getElementById('cancelNew').onclick=()=>overlay.remove();
+  document.getElementById('confirmNew').onclick=()=>{
     tasks2=[]; nextId=1; renderTasks2(); saveTasks2();
     profiles=[]; saveProfiles(); renderProfiles();
-    // clear project key
     try{ setV('projKey2',''); }catch(e){}
-    // clear URL hash if present
     if(location.hash) history.replaceState(null,'',location.pathname+location.search);
     overlay.remove();
+    calc();
     toast('🗑 Новий звіт розпочато');
   };
 }
 
-function saveShareLink(){
-  calcSummary2();
-  const payload={
-    v:1,
-    key:s('projKey2'),
-    eur:n('eurRate'),
-    tasks:tasks2.map(t=>({...t}))
-  };
-  let encoded;
-  try{ encoded=btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); }
-  catch(e){ toast('⚠️ Помилка кодування'); return; }
-  const url=location.origin+location.pathname+'#r='+encoded;
-  const overlay=document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  overlay.innerHTML=`<div style="background:var(--surface);border-radius:12px;padding:24px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35)">
-    <div style="font-weight:700;font-size:15px;margin-bottom:6px">🔗 Посилання на звіт</div>
-    <div style="font-size:12px;color:var(--text-2);margin-bottom:10px">Скопіюйте і поділіться — при відкритті завантажаться ці задачі.</div>
-    <div style="display:flex;gap:6px;margin-bottom:14px">
-      <input id="shareLinkInp" type="text" value="${url}" readonly style="flex:1;font-size:11px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-family:monospace">
-      <button class="btn bp-" onclick="navigator.clipboard.writeText(document.getElementById('shareLinkInp').value).then(()=>this.textContent='✓ Скопійовано!')">📋 Копіювати</button>
-    </div>
-    <div style="display:flex;justify-content:flex-end">
-      <button class="btn bg-" onclick="this.closest('[style]').remove()">Закрити</button>
-    </div>
-  </div>`;
-  document.body.appendChild(overlay);
-  // also update URL in browser without reload
-  history.replaceState(null,'',location.pathname+(location.search||'')+'#r='+encoded);
-}
+// ===================== EXCEL EXPORT =====================
+function downloadExcel2(){
+  if(tasks2.length===0){ toast('Немає задач для експорту',true); return; }
 
-async function downloadExcel2(){
-  // Dynamically load SheetJS from CDN
-  if(!window.XLSX){
-    await new Promise((res,rej)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload=res; s.onerror=rej;
-      document.head.appendChild(s);
-    });
-  }
-  const XLSX=window.XLSX;
-  const domain=jiraCreds.domain||'';
-  const projKey=s('projKey2')||'Звіт';
-  const wb=XLSX.utils.book_new();
-  const wsData=[];
+  const wb = XLSX.utils.book_new();
+  const ws = {};
+  const domain = jiraCreds.domain||'';
+  const projKey = document.getElementById('projKey2')?.value?.trim()||'';
 
-  // Row 1 — project title
-  wsData.push([projKey+' — KPI художників та аніматорів',null,null,null,null,null,null,null,null,null]);
-  // Row 2 — headers
-  wsData.push(['Task №','Task Name','Assignee','Tasks','Estimation /H','Time (Actual)','KPI %(task)','Вихід за ест. %','Бонусів, год.','Бонус (грн)']);
+  // Header row 1: project name
+  ws['A1'] = {v: projKey ? `Проект: ${projKey}` : 'Бонусний звіт', t:'s'};
+  const merge = [{s:{r:0,c:0},e:{r:0,c:9}}];
 
-  const linkMap={};
-  tasks2.forEach((t,i)=>{
-    const b=bonusForTask(t.est,t.act,t.type,t.level,t.manualH,t.manualUAH);
-    const rowIdx=i+3; // 1-based, rows 1-2 are header
-    const estH=t.est||0, actH=t.act||0;
-    // include manual overrides: bonusH/bonusUAH are already resolved in bonusForTask
-    const bonusH=b.bonusH>0?b.bonusH:null;
-    const bonusUAH=b.status==='penalty'?-1000:(b.bonusUAH>0?Math.round(b.bonusUAH):null);
-    const taskKey=t.taskNo||'';
-    // Store hyperlink info for task key column
-    if(taskKey&&domain) linkMap[`A${rowIdx}`]='https://'+domain+'/browse/'+taskKey;
-    wsData.push([taskKey, t.name, t.assignee, 1, estH, actH,
-      {f:`ROUND((E${rowIdx}/F${rowIdx})*100,2)`,t:'n'},
-      {f:`ROUND(100-G${rowIdx},2)`,t:'n'},
-      bonusH!=null?bonusH:null,
-      bonusUAH!=null?bonusUAH:null]);
-  });
+  // Header row 2
+  const headers = ['Task №','Task Name','Assignee','Роль/Грейд','Estimation /H','Time (Actual)','KPI% (task)','Вихід за ест. %','Бонусів, год.','Бонус (грн)'];
+  headers.forEach((h,i)=>{ ws[XLSX.utils.encode_cell({r:1,c:i})]={v:h,t:'s'}; });
 
-  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  // Data rows from row 3 (index 2)
+  tasks2.forEach((t,idx)=>{
+    const r = idx+2; // 0-indexed row
+    const rowIdx = r+1; // 1-indexed for formulas
+    const b = bonusForTask(t);
+    const bonusH = b.bonusH>0?b.bonusH:null;
+    const bonusUAH = b.status==='penalty'?-1000:(b.bonusUAH>0?Math.round(b.bonusUAH):null);
 
-  // Apply hyperlinks to task key cells
-  Object.entries(linkMap).forEach(([cell,href])=>{
-    if(ws[cell]) ws[cell].l={Target:href};
-  });
+    const cells = [
+      {v:t.key||idx+1, t:'s'},                              // A: Task №
+      {v:t.name||'', t:'s'},                                 // B: Task Name
+      {v:t.assignee||'', t:'s'},                             // C: Assignee
+      {v:`${t.role} ${t.grade}`, t:'s'},                     // D: Роль/Грейд
+      {v:t.est||0, t:'n'},                                   // E: Estimation
+      {v:t.act||0, t:'n'},                                   // F: Actual
+      t.act>0&&t.est>0?{f:`ROUND((E${rowIdx}/F${rowIdx})*100,2)`,t:'n'}:{v:0,t:'n'},  // G: KPI%
+      t.act>0&&t.est>0?{f:`ROUND(100-G${rowIdx},2)`,t:'n'}:{v:0,t:'n'},              // H: Вихід
+      {v:bonusH!==null?Math.round(bonusH*100)/100:0, t:'n'}, // I: Бонусів год
+      {v:bonusUAH!==null?bonusUAH:0, t:'n'},                 // J: Бонус грн
+    ];
 
-  // Column widths
-  ws['!cols']=[{wch:14},{wch:42},{wch:18},{wch:7},{wch:14},{wch:13},{wch:12},{wch:14},{wch:13},{wch:13}];
-
-  // Merge first row across all columns
-  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:9}}];
-
-  XLSX.utils.book_append_sheet(wb,ws,'KPI');
-  const fname=`${projKey}_KPI_${new Date().toISOString().slice(0,10)}.xlsx`;
-  XLSX.writeFile(wb,fname);
-  toast('📥 Excel завантажено: '+fname);
-}
-
-/* ── INIT ─────────────────────────────────────────────── */
-// Restore Jira credentials
-try{
-  const j=JSON.parse(localStorage.getItem('oh_jira')||'{}');
-  if(j.domain){
-    // strip any protocol/trailing slash that may have been saved previously
-    j.domain=j.domain.replace(/^https?:\/\//,'').replace(/\/+$/,'');
-    setV('jiraDomain',j.domain);
-    jiraCreds=j;
-  }
-  if(j.email) setV('jiraEmail',j.email);
-  if(j.token) setV('jiraToken',j.token);
-}catch(e){}
-
-// EUR rate
-try{
-  const er=localStorage.getItem('oh_eur');
-  if(er) setV('eurRate',er);
-  $('eurRate').addEventListener('change',()=>{ try{localStorage.setItem('oh_eur',$('eurRate').value);}catch(e){} });
-}catch(e){}
-
-$('projDate').value=new Date().toLocaleDateString('uk-UA');
-renderSaved();
-renderProfiles();
-
-// Restore report from URL hash (shared link)
-(function(){
-  const hash=location.hash;
-  const m=hash.match(/^#r=(.+)$/);
-  if(m){
-    try{
-      const payload=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      if(payload&&Array.isArray(payload.tasks)){
-        tasks2=payload.tasks;
-        nextId=tasks2.reduce((mx,t)=>Math.max(mx,(t.id||0)+1),1);
-        if(payload.key) { try{ setV('projKey2',payload.key); }catch(e){} }
-        if(payload.eur) { try{ setV('eurRate',payload.eur); }catch(e){} }
-        toast('🔗 Звіт завантажено з посилання');
+    cells.forEach((cell,c)=>{
+      const ref = XLSX.utils.encode_cell({r,c});
+      ws[ref]=cell;
+      // Hyperlink on task key (col A)
+      if(c===0 && t.key && domain){
+        const href=`https://${domain}/browse/${t.key}`;
+        ws[ref].l={Target:href};
       }
-    }catch(e){ console.warn('hash restore failed',e); }
-  }
-})();
+    });
+  });
 
+  // Totals row
+  const totalRow = tasks2.length+2;
+  const tr = totalRow+1; // 1-indexed
+  ws[XLSX.utils.encode_cell({r:totalRow,c:0})]={v:'РАЗОМ',t:'s'};
+  ws[XLSX.utils.encode_cell({r:totalRow,c:4})]={f:`SUM(E3:E${tr-1})`,t:'n'};
+  ws[XLSX.utils.encode_cell({r:totalRow,c:5})]={f:`SUM(F3:F${tr-1})`,t:'n'};
+  ws[XLSX.utils.encode_cell({r:totalRow,c:8})]={f:`SUM(I3:I${tr-1})`,t:'n'};
+  ws[XLSX.utils.encode_cell({r:totalRow,c:9})]={f:`SUM(J3:J${tr-1})`,t:'n'};
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:totalRow,c:9}});
+  ws['!merges'] = merge;
+  ws['!cols'] = [
+    {wch:12},{wch:40},{wch:20},{wch:12},{wch:14},{wch:14},{wch:10},{wch:14},{wch:12},{wch:12}
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Бонус');
+  const fname = `bonus_${projKey||'report'}_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  toast('✓ Excel завантажено');
+}
+
+// ===================== INIT =====================
+restoreState();
 renderTasks2();
-setProjType('art');
-</script>
+renderProfiles();
+calc();
+calcT1();
 
+// Auto-save eur rate
+document.getElementById('eurRate2')?.addEventListener('change',function(){
+  localStorage.setItem('oh_eur',this.value);
+});
+
+</script>
 </body>
 </html>
