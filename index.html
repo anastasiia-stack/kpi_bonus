@@ -566,9 +566,10 @@ function getThresholds(type, artStart, animStart){
     return {artThr:null, pmThr:t};
   }
   if(type==='art+anim'){
-    const pmThr = totStart<=500 ? 45 : 50;
-    const artThr = totStart<=500 ? 30 : 35;
-    return {artThr, pmThr};
+    const pmThr = totStart<=500 ? 45 : 50;    // PM distribution share (for Tab 1)
+    const artThr = totStart<=500 ? 30 : 35;   // art team pool threshold
+    const animThr = animStart<=140 ? 15 : 22; // anim team pool threshold (same as anim-only)
+    return {artThr, pmThr, animThr};
   }
   // art only
   const artThr = artStart<=350 ? 20 : 25;
@@ -590,13 +591,15 @@ function calc(){
   const animH = sumBonusH(animTasks);
   const totalBonusUAH = sumBonusUAH([...artTasks, ...animTasks]);
 
-  const {artThr, pmThr} = getThresholds(type, artStart, animStart);
+  const {artThr, pmThr, animThr} = getThresholds(type, artStart, animStart);
+  // animThr is set for art+anim mode; fall back to pmThr for anim-only
+  const effectiveAnimThr = animThr !== undefined ? animThr : pmThr;
 
-  const thrDisp = type==='anim' ? pmThr+'% (Анім)' : (type==='art+anim' ? `Арт ${artThr}% / PM ${pmThr}%` : artThr+'%');
+  const thrDisp = type==='anim' ? pmThr+'% (Анім)' : (type==='art+anim' ? `Худ ${artThr}% / Анім ${effectiveAnimThr}%` : artThr+'%');
 
-  // Min pool for art
+  // Min pool thresholds (use proper animThr, not PM distribution %)
   const minArtPool = artStart * (artThr||0) / 100;
-  const minAnimPool = animStart * (pmThr||0) / 100;
+  const minAnimPool = animStart * (effectiveAnimThr||0) / 100;
 
   let minPool = '-';
   let poolStatus = '-';
@@ -689,7 +692,7 @@ function restoreState(){
   // Check hash for shared link
   if(location.hash && location.hash.length>1){
     try{
-      const data = JSON.parse(atob(location.hash.slice(1)));
+      const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
       if(data.tasks2){ tasks2=data.tasks2; if(tasks2.length>0) nextId=Math.max(...tasks2.map(t=>t.id))+1; }
       if(data.projKey) setV('projKey2', data.projKey);
       if(data.eur) setV('eurRate2', data.eur);
@@ -705,7 +708,7 @@ function saveLink(){
       projKey: document.getElementById('projKey2')?.value||'',
       eur: n('eurRate2')
     };
-    const hash = btoa(JSON.stringify(data));
+    const hash = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
     history.replaceState(null,'',location.pathname+location.search+'#'+hash);
     navigator.clipboard?.writeText(location.href).then(()=>toast('✓ Посилання скопійовано!')).catch(()=>toast('✓ Посилання оновлено у рядку браузера'));
   }catch(e){ toast('Помилка при збереженні',true); }
