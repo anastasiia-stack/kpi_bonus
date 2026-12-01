@@ -895,8 +895,8 @@ function calcSummary2(){
   const hrs=eur>0&&netUAH>0?+(netUAH/eur/8).toFixed(2):0;
   setV('s2hours',hrs>0?hrs:'');
   $('s2hours').dataset.uah=netUAH>0?Math.round(netUAH):0;
-  // Hide "Переведення" section when active penalties exist
-  const tsec=$('transferSec'); if(tsec) tsec.style.display=penaltyN>0?'none':'';
+  // Hide "Переведення" section when net is non-positive (nothing to convert to hours)
+  const tsec=$('transferSec'); if(tsec) tsec.style.display=netUAH<=0?'none':'';
 }
 
 function transferToTab1(){
