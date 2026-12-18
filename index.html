@@ -284,6 +284,12 @@ table.tasks td select.sel-lvl{width:82px}
     <div class="ch-left"><span style="font-size:18px">💸</span><span class="clabel">Бонуси PM та Ліда</span></div>
   </div>
 
+  <div class="g2" style="margin-top:12px">
+    <div class="f"><div class="fl">Курс Євро на день виплати (грн/€) · для переведення бонусу в години подушки</div>
+      <input type="number" class="m" id="eurRate1" placeholder="48.27" min="1" step="0.01" oninput="syncEur(this.value)">
+    </div>
+  </div>
+
   <!-- PM -->
   <div class="bp">
     <div class="bph">
@@ -291,14 +297,14 @@ table.tasks td select.sel-lvl{width:82px}
       <div class="bpr">
         <span class="bpr-label">Рівень:</span>
         <select id="pmLvl" style="width:auto" onchange="calc()">
-          <option value="200">Junior · 200 грн/год</option>
-          <option value="260">Middle · 260 грн/год</option>
+          <option value="200">Junior</option>
+          <option value="260">Middle</option>
         </select>
       </div>
     </div>
     <div class="g2">
-      <div class="f"><div class="fl">Бонус (год)</div><input type="number" class="m" id="pmH" placeholder="0" min="0" step="0.5" oninput="calc()"></div>
-      <div class="f"><div class="fl">Сума (грн) · авто</div><input type="number" class="m" id="pmU" placeholder="—" readonly></div>
+      <div class="f"><div class="fl">Сума (грн) · за шкалою</div><input type="number" class="m" id="pmU" placeholder="—" readonly></div>
+      <div class="f"><div class="fl">З подушки (год) · авто</div><input type="number" class="m" id="pmH" placeholder="—" readonly></div>
     </div>
   </div>
 
@@ -306,23 +312,13 @@ table.tasks td select.sel-lvl{width:82px}
   <div class="bp" id="alSec">
     <div class="bph">
       <span class="bpn">Арт-лід <span id="alElig" class="elig-badge" style="display:none"></span></span>
-      <div class="bpr">
-        <span class="bpr-label">Рівень:</span>
-        <select id="alLvl" style="width:auto" onchange="applyLeadRate('alLvl','alRate','alU');calc()">
-          <option value="">— вручну —</option>
-          <option value="400">Middle · 400 грн/год</option>
-          <option value="500">Senior · 500 грн/год</option>
-        </select>
-        <input type="number" class="m" id="alRate" placeholder="грн/год" min="0" style="width:90px"
-          oninput="$('alLvl').value='';delete $('alU').dataset.m;calc()">
-      </div>
     </div>
     <div class="g2">
-      <div class="f"><div class="fl">Бонус (год)</div>
-        <input type="number" class="m" id="alH" placeholder="0" min="0" step="0.5" oninput="delete $('alU').dataset.m;calc()">
-      </div>
-      <div class="f"><div class="fl">Сума (грн)</div>
+      <div class="f"><div class="fl">Сума (грн) · за шкалою, можна змінити</div>
         <input type="number" class="m" id="alU" placeholder="0" min="0" oninput="this.dataset.m='1';calc()">
+      </div>
+      <div class="f"><div class="fl">З подушки (год) · авто</div>
+        <input type="number" class="m" id="alH" placeholder="—" readonly>
       </div>
     </div>
   </div>
@@ -454,7 +450,7 @@ table.tasks td select.sel-lvl{width:82px}
       <div class="clabel" style="margin-bottom:10px">Переведення в години подушки</div>
       <div class="g2">
         <div class="f"><div class="fl">Курс Євро на день виплати (грн/€)</div>
-          <input type="number" class="m" id="eurRate" placeholder="48.27" min="1" step="0.01" oninput="calcSummary2()">
+          <input type="number" class="m" id="eurRate" placeholder="48.27" min="1" step="0.01" oninput="syncEur(this.value)">
         </div>
         <div class="f"><div class="fl">Годин з подушки (нетто грн ÷ курс € ÷ 8)</div>
           <input type="number" class="m" id="s2hours" placeholder="—" readonly>
@@ -507,26 +503,41 @@ function showTab(id){
 /* ── TAB 1: PM + ART LEAD ─────────────────────────────── */
 /* ══════════════════════════════════════════════════════ */
 
-/* THRESHOLDS
-   art-only  : artStart ≤ 350 → artThr=20%, >350 → 25%; pmThr=artThr
-   art+anim  : totStart ≤ 500 → pmThr=45%, artThr=30%
-               totStart >  500 → pmThr=50%, artThr=35%
-   anim-only : animStart ≤ 140 → 15%; >140 → 22%  (PM only)
-*/
-function getThresholds(type, artStart, animStart){
-  const totStart = artStart+animStart;
-  if(type==='anim'){
-    const t = animStart<=140 ? 15 : 22;
-    return { artThr:null, pmThr:t };
-  }
-  if(type==='art+anim'){
-    const pmThr  = totStart<=500 ? 45 : 50;
-    const artThr = totStart<=500 ? 30 : 35;
-    const animThr = animStart<=140 ? 15 : 22;
-    return { artThr, pmThr, animThr };
-  }
-  const artThr = artStart<=350 ? 20 : 25;
-  return { artThr, pmThr:artThr };
+/* БОНУСИ PM ТА АРТ-ЛІДА (з 01.01.2027)
+   Залежать від того, яка частка стартової подушки залишилась:
+   75%+ → 100% суми · 50–74% → 70% · 25–49% → 40% · менше 25% → 0.
+   PM рахується від сумарної подушки (арт + анімація), арт-лід — лише від арт-подушки.
+   Базова сума залежить від рівня PM і від розміру стартової подушки (від 20 год — «велика»). */
+const BONUS_TIERS=[{min:75,pct:100,label:'75% і більше'},{min:50,pct:70,label:'50–74%'},{min:25,pct:40,label:'25–49%'},{min:-Infinity,pct:0,label:'менше 25%'}];
+const BIG_CUSHION_H=20;
+const PM_FULL={ // [мала, велика] стартова подушка
+  art:  {junior:[400,800], middle:[520,1040]},
+  anim: {junior:[250,400], middle:[400,520]}
+};
+const LEAD_FULL=[800,1200];
+function tierOf(pct){ if(pct===null||!isFinite(pct)) return null; return BONUS_TIERS.find(t=>pct>=t.min); }
+function pmFullUAH(type,pmR,startH){
+  const lvl=(+pmR===260)?'middle':'junior';
+  const row=PM_FULL[type==='anim'?'anim':'art'][lvl];
+  return startH>=BIG_CUSHION_H?row[1]:row[0];
+}
+function leadFullUAH(artStartH){ return artStartH>=BIG_CUSHION_H?LEAD_FULL[1]:LEAD_FULL[0]; }
+function r10(x){ return Math.round(x/10)*10; }
+function calcBonuses(type,artS,artF,anS,anF,pmR){
+  let totS,totF;
+  if(type==='art'){totS=artS;totF=artF;} else if(type==='anim'){totS=anS;totF=anF;} else {totS=artS+anS;totF=artF+anF;}
+  const cPct=totS>0?(totF/totS)*100:null;
+  const artPct=artS>0?(artF/artS)*100:null;
+  const pmTier=tierOf(cPct), alTier=(type!=='anim')?tierOf(artPct):null;
+  const pmFull=totS>0?pmFullUAH(type,pmR,totS):0;
+  const alFull=(type!=='anim'&&artS>0)?leadFullUAH(artS):0;
+  const pmU=pmTier?r10(pmFull*pmTier.pct/100):0;
+  const alU=alTier?r10(alFull*alTier.pct/100):0;
+  return{totS,totF,cPct,artPct,pmTier,alTier,pmFull,alFull,pmU,alU};
+}
+function toHours(uah){
+  const eur=n('eurRate1');
+  return (eur>0&&uah>0)?Math.round(uah/eur/8*2)/2:0;
 }
 
 function pctCls(p,thr){ if(p>=thr*2)return'pct-ok'; if(p>=thr)return'pct-warn'; return'pct-bad'; }
@@ -552,78 +563,80 @@ function setProjType(t){
   calc();
 }
 
+function syncEur(v){
+  ['eurRate','eurRate1'].forEach(id=>{ const e=$(id); if(e&&e.value!==String(v)) e.value=v; });
+  try{localStorage.setItem('oh_eur',v);}catch(e){}
+  calc(); calcSummary2();
+}
+
 function calc(){
   const t=projType;
   const artS=n('artStart'), artF=n('artFinal');
   const anS=n('animStart'), anF=n('animFinal');
-  const {artThr,pmThr}=getThresholds(t,artS,anS);
+  const B=calcBonuses(t,artS,artF,anS,anF,n('pmLvl'));
+  const {totS,totF,cPct,artPct:artPctVal,pmTier,alTier}=B;
+  const THR=25;
 
   if(t==='art'||t==='art+anim'){
-    const aPct=artS>0?(artF/artS)*100:null;
     const el=$('artPct');
-    el.textContent=aPct!==null?fN(aPct)+'%':'—%';
-    el.className='pct '+(aPct!==null?pctCls(aPct,artThr):'pct-n');
-    setBar('artBar',aPct,artThr);
+    el.textContent=artPctVal!==null?fN(artPctVal)+'%':'—%';
+    el.className='pct '+(artPctVal!==null?pctCls(artPctVal,THR):'pct-n');
+    setBar('artBar',artPctVal,THR);
   }
   if(t==='anim'||t==='art+anim'){
     const anPct=anS>0?(anF/anS)*100:null;
     const el=$('animPct');
     el.textContent=anPct!==null?fN(anPct)+'%':'—%';
-    el.className='pct '+(anPct!==null?pctCls(anPct,pmThr):'pct-n');
-    setBar('animBar',anPct,pmThr);
+    el.className='pct '+(anPct!==null?pctCls(anPct,THR):'pct-n');
+    setBar('animBar',anPct,THR);
   }
 
-  let totS,totF;
-  if(t==='art'){totS=artS;totF=artF;}
-  else if(t==='anim'){totS=anS;totF=anF;}
-  else{totS=artS+anS;totF=artF+anF;}
-
-  const cPct=totS>0?(totF/totS)*100:null;
   const combEl=$('combPct');
   combEl.textContent=cPct!==null?fN(cPct)+'%':'—%';
-  combEl.className='pct '+(cPct!==null?pctCls(cPct,pmThr):'pct-n');
-  setBar('combBar',cPct,pmThr);
+  combEl.className='pct '+(cPct!==null?pctCls(cPct,THR):'pct-n');
+  setBar('combBar',cPct,THR);
   setT('totS',totS>0?fN(totS)+' год':'—');
   setT('totF',totS>0?fN(totF)+' год':'—');
   setT('totR',totS>0?fN(totF)+' год':'—');
-
-  const artPctVal=artS>0?(artF/artS)*100:null;
-  const pmOk=cPct!==null&&cPct>=pmThr;
-  const alOk=artThr!==null&&artPctVal!==null&&artPctVal>=artThr;
 
   // Banners
   const bansEl=$('banners');
   if(totS>0){
     bansEl.style.display='block';
     let html='';
-    if(cPct!==null){
-      const desc=t==='art+anim'?`Зведена подушка ${fN(cPct)}% — потрібно ≥${pmThr}%`:`Подушка ${fN(cPct)}% — потрібно ≥${pmThr}%`;
-      html+=`<div class="banner ${pmOk?'b-ok':'b-bad'}">${pmOk?'✅':'❌'} <strong>PM:</strong> ${desc} · бонус ${pmOk?'дозволено':'не дозволено'}</div>`;
+    if(pmTier){
+      const desc=(t==='art+anim'?'зведена подушка ':'подушка ')+fN(cPct)+'% ('+pmTier.label+')';
+      html+=`<div class="banner ${pmTier.pct>0?'b-ok':'b-bad'}">${pmTier.pct>0?'✅':'❌'} <strong>PM:</strong> ${desc} → ${pmTier.pct}% від ${B.pmFull.toLocaleString('uk-UA')} грн = ${B.pmU.toLocaleString('uk-UA')} грн</div>`;
     }
-    if(t!=='anim'&&artPctVal!==null){
-      html+=`<div class="banner ${alOk?'b-ok':'b-bad'}">${alOk?'✅':'❌'} <strong>Арт-лід:</strong> арт-подушка ${fN(artPctVal)}% — потрібно ≥${artThr}% · бонус ${alOk?'дозволено':'не дозволено'}</div>`;
+    if(alTier){
+      html+=`<div class="banner ${alTier.pct>0?'b-ok':'b-bad'}">${alTier.pct>0?'✅':'❌'} <strong>Арт-лід:</strong> арт-подушка ${fN(artPctVal)}% (${alTier.label}) → ${alTier.pct}% від ${B.alFull.toLocaleString('uk-UA')} грн = ${B.alU.toLocaleString('uk-UA')} грн</div>`;
     }
     bansEl.innerHTML=html;
   } else { bansEl.style.display='none'; }
 
-  function setElig(id,ok,show){
+  function setElig(id,tier,show){
     const el=$(id); if(!el)return;
-    if(!show){el.style.display='none';return;}
+    if(!show||!tier){el.style.display='none';return;}
+    const ok=tier.pct>0;
     el.style.display='inline-block';
-    el.textContent=ok?'✅ дозволено':'❌ не дозволено';
+    el.textContent=ok?('✅ '+tier.pct+'% суми'):'❌ бонусу немає';
     el.style.background=ok?'var(--ok-f)':'var(--bad-f)';
     el.style.color=ok?'var(--ok)':'var(--bad)';
   }
-  setElig('pmElig',pmOk,cPct!==null);
-  setElig('alElig',alOk,t!=='anim'&&artPctVal!==null);
+  setElig('pmElig',pmTier,cPct!==null);
+  setElig('alElig',alTier,t!=='anim'&&artPctVal!==null);
 
-  const pmRate=n('pmLvl'),pmH=n('pmH');
-  const pmU=pmH*pmRate;
-  setV('pmU',pmH>0?Math.round(pmU):'');
+  // PM: сума завжди за шкалою (авто)
+  const pmU=B.pmU;
+  setV('pmU',pmU>0?pmU:'');
+  const pmH=toHours(pmU);
+  setV('pmH',pmH>0?pmH:'');
 
-  const alRate=n('alRate'),alH=n('alH');
-  if(!$('alU').dataset.m&&alRate>0&&alH>0) setV('alU',Math.round(alH*alRate));
+  // Арт-лід: сума за шкалою, можна змінити вручну
+  if(!$('alU').dataset.m) setV('alU',B.alU>0?B.alU:'');
   const alU=t!=='anim'?n('alU'):0;
+  const alH=toHours(alU);
+  setV('alH',alH>0?alH:'');
 
   const totBH=pmH+(t!=='anim'?alH:0);
   const totBU=pmU+alU;
@@ -640,38 +653,27 @@ function calc(){
   setT('totBH',totBH>0?fN(totBH)+' год':'—');
 }
 
-function applyLeadRate(selId,rateId,uahId){
-  const v=$(selId).value;
-  if(v){setV(rateId,v);delete $(uahId).dataset.m;}
-}
-
 /* ── SNAPSHOT & STORAGE ────────────────────────────────── */
 function snap(){
   return {
     id:Date.now(), ts:new Date().toLocaleString('uk-UA'),
     nm:s('projName')||'Без назви', dt:s('projDate'), type:projType,
     aS:n('artStart'),aF:n('artFinal'),anS:n('animStart'),anF:n('animFinal'),
-    pmR:n('pmLvl'),pmH:n('pmH'),
-    alLv:$('alLvl').value,alR:n('alRate'),alH:n('alH'),alU:n('alU'),
+    pmR:n('pmLvl'),pmH:n('pmH'),pmU:n('pmU'),
+    alH:n('alH'),alU:n('alU'),
   };
 }
 
 function calcSnap(r){
   const t=r.type||'art';
-  let totS,totF;
-  if(t==='art'){totS=r.aS;totF=r.aF;}
-  else if(t==='anim'){totS=r.anS;totF=r.anF;}
-  else{totS=r.aS+r.anS;totF=r.aF+r.anF;}
-  const cPct=totS>0?(totF/totS)*100:0;
-  const artPct=r.aS>0?(r.aF/r.aS)*100:0;
-  const {artThr,pmThr}=getThresholds(t,r.aS,r.anS);
-  const pmOk=cPct>=pmThr;
-  const alOk=artThr!==null&&artPct>=artThr;
-  const totBH=r.pmH+(t!=='anim'?r.alH:0);
-  const totBU=r.pmH*r.pmR+(t!=='anim'?r.alU:0);
-  const finH=totF-totBH;
-  const finPct=totS>0?(finH/totS)*100:0;
-  return{totS,totF,cPct,artPct,pmOk,alOk,artThr,pmThr,totBH,totBU,finH,finPct};
+  const B=calcBonuses(t,r.aS||0,r.aF||0,r.anS||0,r.anF||0,r.pmR);
+  const pmU=(r.pmU!=null)?r.pmU:(r.pmH||0)*(r.pmR||0);   // старі записи: години × ставка
+  const alU=(t!=='anim')?(r.alU||0):0;
+  const totBH=(r.pmH||0)+(t!=='anim'?(r.alH||0):0);
+  const totBU=pmU+alU;
+  const finH=B.totF-totBH;
+  const finPct=B.totS>0?(finH/B.totS)*100:0;
+  return{totS:B.totS,totF:B.totF,cPct:B.cPct||0,artPct:B.artPct||0,pmTier:B.pmTier,alTier:B.alTier,pmFull:B.pmFull,alFull:B.alFull,pmU,alU,totBH,totBU,finH,finPct};
 }
 
 let recs=[];
@@ -683,8 +685,8 @@ function loadRec(id){
   setV('projName',r.nm); setV('projDate',r.dt||'');
   setV('artStart',r.aS||''); setV('artFinal',r.aF||'');
   setV('animStart',r.anS||''); setV('animFinal',r.anF||'');
-  $('pmLvl').value=r.pmR||200; setV('pmH',r.pmH||'');
-  $('alLvl').value=r.alLv||''; setV('alRate',r.alR||''); setV('alH',r.alH||''); setV('alU',r.alU||'');
+  $('pmLvl').value=r.pmR||200;
+  setV('alU',r.alU||'');
   delete $('alU').dataset.m;
   setProjType(r.type||'art');
   window.scrollTo({top:0,behavior:'smooth'}); toast('📂 Завантажено');
@@ -705,13 +707,14 @@ function renderSaved(){
   if(!recs.length){el.innerHTML='<div class="sv-empty">Збережених розрахунків ще немає</div>';return;}
   el.innerHTML=recs.map(r=>{
     const c=calcSnap(r); const t=r.type||'art';
-    const alStr=t!=='anim'?` · Лід${c.alOk?'✅':'❌'}`:'';
+    const pmP=c.pmTier?c.pmTier.pct:0, alP=c.alTier?c.alTier.pct:0;
+    const alStr=t!=='anim'?` · Лід ${alP}%`:'';
     const finStr=c.finH>=0?fN(c.finH)+' год ('+fN(c.finPct)+'%)':'⚠️ від\'ємна';
-    const cls=c.pmOk?'pct-ok':'pct-bad';
+    const cls=pmP>0?'pct-ok':'pct-bad';
     return `<div class="ri" onclick="loadRec(${r.id})">
       <div class="ri-body">
         <div class="ri-name">${esc(r.nm)} <span style="font-weight:400;color:var(--text-2);font-size:11px">${typeLabel[t]||t}</span></div>
-        <div class="ri-meta">${esc(r.dt||r.ts)} · PM${c.pmOk?'✅':'❌'}${alStr} (≥${c.pmThr}%) · фінал ${finStr}</div>
+        <div class="ri-meta">${esc(r.dt||r.ts)} · PM ${pmP}%${alStr} · фінал ${finStr}</div>
       </div>
       <div class="ri-pct ${cls}">${fN(c.finPct)}%</div>
       <button class="ri-del" onclick="delRec(${r.id},event)" title="Видалити">✕</button>
@@ -727,19 +730,18 @@ function copyRep(){
   let txt=`📊 РОЗРАХУНОК ПОДУШКИ ТА БОНУСІВ\n${'═'.repeat(44)}\nПроект : ${sn.nm}\nТип    : ${typeLabel[t]||t}\nДата   : ${sn.dt||'—'}\n`;
   if(t==='art'||t==='art+anim') txt+=`\n🎨 АРТ\n  Стартова : ${fN(sn.aS)} год\n  Фінальна : ${fN(sn.aF)} год\n  Залишок  : ${fN(artPct)}%`;
   if(t==='anim'||t==='art+anim') txt+=`\n🎬 АНІМАЦІЯ\n  Стартова : ${fN(sn.anS)} год\n  Фінальна : ${fN(sn.anF)} год\n  Залишок  : ${fN(anPct)}%`;
-  txt+=`\n\n📊 ЗВЕДЕНО\n  ${t==='art+anim'?'Загальна стартова':'Стартова'} : ${fN(c.totS)} год\n  ${t==='art+anim'?'Загальна фінальна':'Фінальна'} : ${fN(c.totF)} год\n  Залишок подушки : ${fN(c.cPct)}%\n  Поріг PM        : ≥${c.pmThr}% → ${c.pmOk?'✅ дозволено':'❌ не дозволено'}`;
-  if(t!=='anim') txt+=`\n  Поріг Арт-ліда  : ≥${c.artThr}% (арт ${fN(c.artPct)}%) → ${c.alOk?'✅ дозволено':'❌ не дозволено'}`;
-  txt+=`\n\n💸 БОНУСИ\n  PM (${pmLvl}) : ${fN(sn.pmH)} год × ${sn.pmR} грн/год = ${Math.round(sn.pmH*sn.pmR).toLocaleString('uk-UA')} грн`;
-  if(t!=='anim') txt+=`\n  Арт-лід    : ${fN(sn.alH)} год → ${sn.alU>0?sn.alU.toLocaleString('uk-UA')+' грн':'—'}`;
+  txt+=`\n\n📊 ЗВЕДЕНО\n  ${t==='art+anim'?'Загальна стартова':'Стартова'} : ${fN(c.totS)} год\n  ${t==='art+anim'?'Загальна фінальна':'Фінальна'} : ${fN(c.totF)} год\n  Залишок подушки : ${fN(c.cPct)}%`;
+  txt+=`\n\n💸 БОНУСИ (з 01.01.2027)\n  PM (${pmLvl}) : залишок ${fN(c.cPct)}% → ${c.pmTier?c.pmTier.pct:0}% від ${c.pmFull.toLocaleString('uk-UA')} грн = ${Math.round(c.pmU).toLocaleString('uk-UA')} грн`;
+  if(t!=='anim') txt+=`\n  Арт-лід    : арт-залишок ${fN(c.artPct)}% → ${c.alTier?c.alTier.pct:0}% від ${c.alFull.toLocaleString('uk-UA')} грн = ${c.alU>0?c.alU.toLocaleString('uk-UA')+' грн':'—'}`;
   txt+=`\n  ${'─'.repeat(40)}\n  Всього бонусів : ${c.totBU>0?Math.round(c.totBU).toLocaleString('uk-UA')+' грн':'—'} / ${fN(c.totBH)} год\n\n🏁 ФІНАЛЬНА ПОДУШКА ПІСЛЯ БОНУСІВ\n  ${fN(c.finH)} год · ${fN(c.finPct)}% від початкової\n\n${'─'.repeat(40)}\nРозраховано: ${new Date().toLocaleString('uk-UA')}`;
   navigator.clipboard.writeText(txt).then(()=>toast('📋 Скопійовано!')).catch(()=>toast('⚠️ Помилка'));
 }
 
 function resetAll(){
   if(!confirm('Очистити всі поля?'))return;
-  ['projName','projDate','artStart','artFinal','animStart','animFinal','pmH','pmU','alRate','alH','alU'].forEach(id=>setV(id,''));
+  ['projName','projDate','artStart','artFinal','animStart','animFinal','pmH','pmU','alH','alU'].forEach(id=>setV(id,''));
   delete $('alU').dataset.m;
-  $('pmLvl').value=200; $('alLvl').value='';
+  $('pmLvl').value=200;
   setProjType('art');
 }
 
@@ -1281,8 +1283,8 @@ try{
 // EUR rate
 try{
   const er=localStorage.getItem('oh_eur');
-  if(er) setV('eurRate',er);
-  $('eurRate').addEventListener('change',()=>{ try{localStorage.setItem('oh_eur',$('eurRate').value);}catch(e){} });
+  if(er){ setV('eurRate',er); setV('eurRate1',er); }
+
 }catch(e){}
 
 $('projDate').value=new Date().toLocaleDateString('uk-UA');
