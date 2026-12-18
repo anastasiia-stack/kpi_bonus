@@ -411,7 +411,14 @@ table.tasks td select.sel-lvl{width:82px}
 <div class="card">
   <div class="ch">
     <div class="ch-left"><span style="font-size:18px">📋</span><span class="clabel">Задачі проекту</span></div>
-    <span id="taskCount" style="font-size:12px;color:var(--text-2)"></span>
+    <span style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:12px;color:var(--text-2)">Правила бонусів</span>
+      <select id="rulesSel" style="width:auto" onchange="setRules2(this.value)">
+        <option value="old">до 2027 (ставка × години)</option>
+        <option value="new">з 01.01.2027 (фікс за шкалою)</option>
+      </select>
+      <span id="taskCount" style="font-size:12px;color:var(--text-2)"></span>
+    </span>
   </div>
   <div class="tbl-wrap">
     <table class="tasks">
@@ -420,7 +427,7 @@ table.tasks td select.sel-lvl{width:82px}
           <th>#</th><th style="min-width:160px">Назва</th><th>Виконавець</th>
           <th>Тип</th><th>Рівень</th>
           <th>Оцінка</th><th>Факт</th><th>KPI%</th>
-          <th>Бонус год</th><th>Бонус грн</th><th>Статус</th><th></th>
+          <th id="thBonusH">Бонус год</th><th>Бонус грн</th><th>Статус</th><th></th>
         </tr>
       </thead>
       <tbody id="taskBody"></tbody>
@@ -749,6 +756,26 @@ function resetAll(){
 
 const RATES2={ art:{junior:200,middle:260,senior:390}, anim:{junior:250,middle:320,senior:430} };
 
+/* Правила бонусів: 'old' — годинна ставка за кожну зекономлену годину (до 2027);
+   'new' — фіксована сума за шкалою зекономленого часу (з 01.01.2027). */
+const TIERS2={
+  art:  [{max:3,uah:400},{max:5,uah:600},{max:Infinity,uah:1000}],
+  anim: [{max:3,uah:600},{max:5,uah:900},{max:Infinity,uah:1500}]
+};
+let rules2=(new Date()>=new Date('2027-01-01T00:00:00'))?'new':'old';
+try{ const rv=localStorage.getItem('oh_rules2'); if(rv==='new'||rv==='old') rules2=rv; }catch(e){}
+function tierUAH(savedH,type){
+  if(!(savedH>0)) return 0;
+  const tiers=TIERS2[type]||TIERS2.art;
+  for(const t of tiers){ if(savedH<=t.max) return t.uah; }
+  return 0;
+}
+function setRules2(v){
+  rules2=(v==='new')?'new':'old';
+  try{ localStorage.setItem('oh_rules2',rules2); }catch(e){}
+  renderTasks2();
+}
+
 let tasks2=[];
 let nextId=1;
 
@@ -758,7 +785,7 @@ function bonusForTask(est,act,type,level,manualH,manualUAH,ignorepenalty){
   if(kpi!==null){
     if(kpi<82&&!ignorepenalty){ status='penalty'; penalty=1000; }
     else if(kpi>=115){
-      if(est<=8){ status='small'; }
+      if(rules2==='new'?est<8:est<=8){ status='small'; }
       else{
         status='bonus';
         const saved=est-act;
@@ -767,15 +794,18 @@ function bonusForTask(est,act,type,level,manualH,manualUAH,ignorepenalty){
     }
   }
   const rate=(RATES2[type]||RATES2.art)[level]||260;
-  bonusUAH=bonusH*rate;
+  const calcUAH=h=>rules2==='new'?tierUAH(h,type):h*rate;
+  bonusUAH=calcUAH(bonusH);
   // Manual overrides
   if(manualH!=null) bonusH=manualH;
   if(manualUAH!=null){ bonusUAH=manualUAH; }
-  else if(manualH!=null){ bonusUAH=manualH*rate; }
+  else if(manualH!=null){ bonusUAH=calcUAH(manualH); }
   return{kpi,status,bonusH,bonusUAH,penalty,rate};
 }
 
 function renderTasks2(){
+  const rs=$('rulesSel'); if(rs) rs.value=rules2;
+  const thb=$('thBonusH'); if(thb) thb.textContent=rules2==='new'?'Зекономл. год':'Бонус год';
   const tbody=$('taskBody');
   const empty=$('taskEmpty');
   const cnt=$('taskCount');
@@ -803,7 +833,7 @@ function renderTasks2(){
     const statusHtml={
       bonus:`<span class="status-chip s-bonus">+${fN(bonusH)}г</span>`,
       penalty:`<span class="status-chip s-penalty">штраф 1000</span>${penaltyBtn}`,
-      small:`<span class="status-chip s-small">≤8г</span>`,
+      small:`<span class="status-chip s-small">${rules2==='new'?'<8г':'≤8г'}</span>`,
       none:`<span class="status-chip s-none">${t.ignorepenalty&&wouldPenalize?'знято':'—'}</span>${penaltyBtn}`,
     }[status]||'';
     const bHval=t.manualH!=null?t.manualH:bonusH;
@@ -1128,7 +1158,7 @@ function copyRep2(){
     const kpiStr=b.kpi!==null?fN(b.kpi)+'%':'—';
     const type=t.type==='anim'?'Анім':'Худ.';
     const lvl={junior:'Jr',middle:'Mid',senior:'Sr'}[t.level]||t.level;
-    const bStr=b.status==='bonus'?`+${fN(b.bonusH)}г / ${Math.round(b.bonusUAH).toLocaleString('uk-UA')} грн`:b.status==='penalty'?'штраф -1000 грн':b.status==='small'?'≤8г, немає':'—';
+    const bStr=b.status==='bonus'?`+${fN(b.bonusH)}г / ${Math.round(b.bonusUAH).toLocaleString('uk-UA')} грн`:b.status==='penalty'?'штраф -1000 грн':b.status==='small'?(rules2==='new'?'<8г, немає':'≤8г, немає'):'—';
     txt+=`${t.taskNo||'  '} | ${t.name.substring(0,30).padEnd(30)} | ${t.assignee.substring(0,14).padEnd(14)} | ${type} ${lvl} | KPI ${kpiStr} | ${bStr}\n`;
   });
   txt+=`${'─'.repeat(44)}\n`;
@@ -1172,6 +1202,7 @@ function saveShareLink(){
     v:1,
     key:s('projKey2'),
     eur:n('eurRate'),
+    rules:rules2,
     tasks:tasks2.map(t=>({...t}))
   };
   let encoded;
@@ -1293,6 +1324,7 @@ renderProfiles();
         nextId=tasks2.reduce((mx,t)=>Math.max(mx,(t.id||0)+1),1);
         if(payload.key) { try{ setV('projKey2',payload.key); }catch(e){} }
         if(payload.eur) { try{ setV('eurRate',payload.eur); }catch(e){} }
+        if(payload.rules==='new'||payload.rules==='old') rules2=payload.rules;
         toast('🔗 Звіт завантажено з посилання');
       }
     }catch(e){ console.warn('hash restore failed',e); }
