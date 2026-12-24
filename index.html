@@ -296,14 +296,14 @@ table.tasks td select.sel-lvl{width:82px}
       <span class="bpn">Project Manager <span id="pmElig" class="elig-badge" style="display:none"></span></span>
       <div class="bpr">
         <span class="bpr-label">Рівень:</span>
-        <select id="pmLvl" style="width:auto" onchange="calc()">
+        <select id="pmLvl" style="width:auto" onchange="delete $('pmU').dataset.m;calc()">
           <option value="200">Junior</option>
           <option value="260">Middle</option>
         </select>
       </div>
     </div>
     <div class="g2">
-      <div class="f"><div class="fl">Сума (грн) · за шкалою</div><input type="number" class="m" id="pmU" placeholder="—" readonly></div>
+      <div class="f"><div class="fl">Сума (грн) · за шкалою, можна змінити або стерти</div><input type="number" class="m" id="pmU" placeholder="0" min="0" oninput="this.dataset.m='1';calc()"></div>
       <div class="f"><div class="fl">З подушки (год) · авто</div><input type="number" class="m" id="pmH" placeholder="—" readonly></div>
     </div>
   </div>
@@ -345,6 +345,7 @@ table.tasks td select.sel-lvl{width:82px}
   <div class="acts">
     <button class="btn bp-" onclick="saveRec()">💾 Зберегти</button>
     <button class="btn bo-" onclick="copyRep()">📋 Копіювати звіт</button>
+    <button class="btn bo-" onclick="saveShareLink()">🔗 Копіювати посилання</button>
     <button class="btn bg-" onclick="resetAll()">↺ Очистити</button>
   </div>
 </div>
@@ -626,9 +627,9 @@ function calc(){
   setElig('pmElig',pmTier,cPct!==null);
   setElig('alElig',alTier,t!=='anim'&&artPctVal!==null);
 
-  // PM: сума завжди за шкалою (авто)
-  const pmU=B.pmU;
-  setV('pmU',pmU>0?pmU:'');
+  // PM: сума за шкалою, можна змінити вручну або стерти
+  if(!$('pmU').dataset.m) setV('pmU',B.pmU>0?B.pmU:'');
+  const pmU=n('pmU');
   const pmH=toHours(pmU);
   setV('pmH',pmH>0?pmH:'');
 
@@ -659,8 +660,8 @@ function snap(){
     id:Date.now(), ts:new Date().toLocaleString('uk-UA'),
     nm:s('projName')||'Без назви', dt:s('projDate'), type:projType,
     aS:n('artStart'),aF:n('artFinal'),anS:n('animStart'),anF:n('animFinal'),
-    pmR:n('pmLvl'),pmH:n('pmH'),pmU:n('pmU'),
-    alH:n('alH'),alU:n('alU'),
+    pmR:n('pmLvl'),pmH:n('pmH'),pmU:n('pmU'),pmM:$('pmU').dataset.m?1:0,
+    alH:n('alH'),alU:n('alU'),alM:$('alU').dataset.m?1:0,
   };
 }
 
@@ -680,15 +681,20 @@ let recs=[];
 try{recs=JSON.parse(localStorage.getItem('oh_bv4')||'[]');}catch(e){}
 function saveRec(){ recs.unshift(snap()); if(recs.length>100)recs.length=100; try{localStorage.setItem('oh_bv4',JSON.stringify(recs));}catch(e){} renderSaved(); toast('✅ Збережено'); }
 
-function loadRec(id){
-  const r=recs.find(x=>x.id===id); if(!r)return;
-  setV('projName',r.nm); setV('projDate',r.dt||'');
+function applySnap(r){
+  setV('projName',r.nm||''); setV('projDate',r.dt||'');
   setV('artStart',r.aS||''); setV('artFinal',r.aF||'');
   setV('animStart',r.anS||''); setV('animFinal',r.anF||'');
   $('pmLvl').value=r.pmR||200;
+  if(r.pmM){ setV('pmU',r.pmU||''); $('pmU').dataset.m='1'; } else delete $('pmU').dataset.m;
   setV('alU',r.alU||'');
-  delete $('alU').dataset.m;
+  if(r.alM) $('alU').dataset.m='1'; else delete $('alU').dataset.m;
   setProjType(r.type||'art');
+}
+
+function loadRec(id){
+  const r=recs.find(x=>x.id===id); if(!r)return;
+  applySnap(r);
   window.scrollTo({top:0,behavior:'smooth'}); toast('📂 Завантажено');
 }
 
@@ -731,7 +737,7 @@ function copyRep(){
   if(t==='art'||t==='art+anim') txt+=`\n🎨 АРТ\n  Стартова : ${fN(sn.aS)} год\n  Фінальна : ${fN(sn.aF)} год\n  Залишок  : ${fN(artPct)}%`;
   if(t==='anim'||t==='art+anim') txt+=`\n🎬 АНІМАЦІЯ\n  Стартова : ${fN(sn.anS)} год\n  Фінальна : ${fN(sn.anF)} год\n  Залишок  : ${fN(anPct)}%`;
   txt+=`\n\n📊 ЗВЕДЕНО\n  ${t==='art+anim'?'Загальна стартова':'Стартова'} : ${fN(c.totS)} год\n  ${t==='art+anim'?'Загальна фінальна':'Фінальна'} : ${fN(c.totF)} год\n  Залишок подушки : ${fN(c.cPct)}%`;
-  txt+=`\n\n💸 БОНУСИ (з 01.01.2027)\n  PM (${pmLvl}) : залишок ${fN(c.cPct)}% → ${c.pmTier?c.pmTier.pct:0}% від ${c.pmFull.toLocaleString('uk-UA')} грн = ${Math.round(c.pmU).toLocaleString('uk-UA')} грн`;
+  txt+=`\n\n💸 БОНУСИ (з 01.01.2027)\n  PM (${pmLvl}) : ${sn.pmM?'вказано вручну':`залишок ${fN(c.cPct)}% → ${c.pmTier?c.pmTier.pct:0}% від ${c.pmFull.toLocaleString('uk-UA')} грн`} = ${c.pmU>0?Math.round(c.pmU).toLocaleString('uk-UA')+' грн':'—'}`;
   if(t!=='anim') txt+=`\n  Арт-лід    : арт-залишок ${fN(c.artPct)}% → ${c.alTier?c.alTier.pct:0}% від ${c.alFull.toLocaleString('uk-UA')} грн = ${c.alU>0?c.alU.toLocaleString('uk-UA')+' грн':'—'}`;
   txt+=`\n  ${'─'.repeat(40)}\n  Всього бонусів : ${c.totBU>0?Math.round(c.totBU).toLocaleString('uk-UA')+' грн':'—'} / ${fN(c.totBH)} год\n\n🏁 ФІНАЛЬНА ПОДУШКА ПІСЛЯ БОНУСІВ\n  ${fN(c.finH)} год · ${fN(c.finPct)}% від початкової\n\n${'─'.repeat(40)}\nРозраховано: ${new Date().toLocaleString('uk-UA')}`;
   navigator.clipboard.writeText(txt).then(()=>toast('📋 Скопійовано!')).catch(()=>toast('⚠️ Помилка'));
@@ -740,7 +746,7 @@ function copyRep(){
 function resetAll(){
   if(!confirm('Очистити всі поля?'))return;
   ['projName','projDate','artStart','artFinal','animStart','animFinal','pmH','pmU','alH','alU'].forEach(id=>setV(id,''));
-  delete $('alU').dataset.m;
+  delete $('alU').dataset.m; delete $('pmU').dataset.m;
   $('pmLvl').value=200;
   setProjType('art');
 }
@@ -1182,6 +1188,7 @@ function saveShareLink(){
     v:1,
     key:s('projKey2'),
     eur:n('eurRate'),
+    t1:snap(),
     tasks:tasks2.map(t=>({...t}))
   };
   let encoded;
@@ -1194,7 +1201,7 @@ function saveShareLink(){
   overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
   overlay.innerHTML=`<div style="background:var(--surface);border-radius:12px;padding:24px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35)">
     <div style="font-weight:700;font-size:15px;margin-bottom:6px">🔗 Посилання на звіт</div>
-    <div style="font-size:12px;color:var(--text-2);margin-bottom:10px">Скопіюйте і поділіться — при відкритті завантажаться ці задачі.</div>
+    <div style="font-size:12px;color:var(--text-2);margin-bottom:10px">Скопіюйте і поділіться — при відкритті завантажаться розрахунок подушки та бонуси ПМ/ліда (вкладка 1) і задачі художників та аніматорів (вкладка 2).</div>
     <div style="display:flex;gap:6px;margin-bottom:14px">
       <input id="shareLinkInp" type="text" value="${url}" readonly style="flex:1;font-size:11px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-family:monospace">
       <button class="btn bp-" onclick="navigator.clipboard.writeText(document.getElementById('shareLinkInp').value).then(()=>this.textContent='✓ Скопійовано!')">📋 Копіювати</button>
@@ -1302,7 +1309,8 @@ renderProfiles();
         tasks2=payload.tasks;
         nextId=tasks2.reduce((mx,t)=>Math.max(mx,(t.id||0)+1),1);
         if(payload.key) { try{ setV('projKey2',payload.key); }catch(e){} }
-        if(payload.eur) { try{ setV('eurRate',payload.eur); }catch(e){} }
+        if(payload.eur) { try{ setV('eurRate',payload.eur); setV('eurRate1',payload.eur); }catch(e){} }
+        if(payload.t1){ try{ applySnap(payload.t1); window.__t1Restored=true; }catch(e){ console.warn('t1 restore failed',e); } }
         toast('🔗 Звіт завантажено з посилання');
       }
     }catch(e){ console.warn('hash restore failed',e); }
@@ -1310,7 +1318,7 @@ renderProfiles();
 })();
 
 renderTasks2();
-setProjType('art');
+if(!window.__t1Restored) setProjType('art');
 </script>
 
 </body>
